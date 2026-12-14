@@ -1,0 +1,19 @@
+---
+import App from '../components/App';
+import '../styles/global.css';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Filament Explorer</title>
+    <meta name="description" content="Compare and choose 3D printing filaments by strength, heat, cost and what your printer can handle." />
+    <script is:inline>
+      try { const t = JSON.parse(localStorage.getItem('fx.theme') || '{}').mode; if (t && t !== 'system') document.documentElement.dataset.theme = t; } catch {}
+    </script>
+  </head>
+  <body>
+    <App client:only="react" />
+  </body>
+</html>

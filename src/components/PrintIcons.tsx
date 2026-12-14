@@ -1,0 +1,80 @@
+import { Wind, Droplets, Flame, Box, Gem, Spline, ThermometerSun, createLucideIcon, type LucideIcon } from 'lucide-react';
+
+/** A part whose ends curl up off the bed. Lucide has no warping glyph. */
+const Warp = createLucideIcon('warp', [
+  ['path', { d: 'M3 11.5h8.5c3 0 5.3-1.8 6.7-5', key: 'top' }],
+  ['path', { d: 'M3 15.5h9c3.6 0 6.3-2.2 8-6', key: 'under' }],
+  ['path', { d: 'M18.2 6.5l1.8 3M3 11.5v4', key: 'ends' }],
+  ['path', { d: 'M2 20h20', key: 'bed' }],
+]);
+
+/** Warping rating at or above which a material gets the warp icon. */
+export const WARP_AT = 6;
+import type { Filament } from '../data/types';
+
+/** GHS06-style pictogram (acute toxicity). Fixed black-on-white like the real label, in both themes. */
+export function ToxicMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg className="ghs" width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="#fff" stroke="#d1261b" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M12 6.2c-2.5 0-4.2 1.7-4.2 4 0 1.3.6 2.3 1.5 2.9v1.5h5.4v-1.5c.9-.6 1.5-1.6 1.5-2.9 0-2.3-1.7-4-4.2-4Z" fill="#111" />
+      <circle cx="10.4" cy="10.3" r="1" fill="#fff" /><circle cx="13.6" cy="10.3" r="1" fill="#fff" />
+      <path d="m8.6 15.6 6.8 2.6m0-2.6-6.8 2.6" stroke="#111" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export interface PrintIcon {
+  id: string;
+  /** Not a printing requirement: shown on the datasheet, not in table rows. */
+  optional?: boolean;
+  /** Lucide icon, or null for the GHS mark. */
+  Icon: LucideIcon | null;
+  word: string;
+  legend: string;
+  test: (f: Filament) => boolean;
+  title: (f: Filament) => string;
+}
+
+/**
+ * Every printing symbol, in display order. Each has its own hue (CSS --pi-<id>) tied to
+ * what it stands for: water blue, heat orange, gas green. Amber stays reserved for
+ * "your printer can't", red for the toxic pictogram.
+ */
+export const PRINT_ICONS: PrintIcon[] = [
+  { id: 'toxic', Icon: null, word: 'Toxic fumes', legend: 'Fumes are hazardous. Print with extraction or a sealed, filtered enclosure, away from people and pets.',
+    test: (f) => f.env.fumes.level === 'high' || f.env.fumes.level === 'extreme', title: (f) => `Toxic fumes: ${f.env.fumes.note}` },
+  { id: 'fumes', Icon: Wind, word: 'Ventilate', legend: 'Noticeable fumes or VOCs. Ventilate the room or use a filtered enclosure.',
+    test: (f) => f.env.fumes.level === 'moderate', title: (f) => `Ventilate: ${f.env.fumes.note}` },
+  { id: 'dry', Icon: Droplets, word: 'Dry first', legend: 'Hygroscopic: Dry the spool before printing and keep it sealed.',
+    test: (f) => f.env.moisture === 'high' || f.env.moisture === 'extreme', title: (f) => `Very hygroscopic: Dry ${f.print.drying.temp} °C for ${f.print.drying.hours} h before printing` },
+  { id: 'chamber', Icon: Flame, word: 'Heated chamber', legend: 'Needs an actively heated chamber to stop warping and layer splits.',
+    test: (f) => f.print.chamber.type === 'active', title: (f) => `Needs a heated chamber${f.print.chamber.temp ? ` (${f.print.chamber.temp[0]}–${f.print.chamber.temp[1]} °C)` : ''}` },
+  { id: 'enclosure', Icon: Box, word: 'Enclosure', legend: 'Needs an enclosure (unheated is fine) to keep drafts off the part.',
+    test: (f) => f.print.chamber.type === 'passive', title: () => 'Needs an enclosure' },
+  { id: 'warp', Icon: Warp, word: 'Warps', legend: 'Corners lift and large flat parts curl. Use a brim, a well-prepared bed and an enclosure, and keep drafts off the print.',
+    test: (f) => f.ratings.warping >= WARP_AT, title: (f) => `Warps (${f.ratings.warping}/10): brim, enclosure, no drafts` },
+  { id: 'abrasive', Icon: Gem, word: 'Abrasive', legend: 'Filled with fiber or particles that wear brass. Use a hardened-steel or ruby nozzle.',
+    test: (f) => f.print.hardenedNozzle, title: () => 'Abrasive: needs a hardened nozzle' },
+  { id: 'flex', Icon: Spline, word: 'Flexible', legend: 'Soft and stretchy. Use a direct-drive extruder and print slowly; Bowden setups jam.',
+    test: (f) => f.print.directDrive, title: () => 'Flexible: direct-drive extruder recommended' },
+  { id: 'anneal', optional: true, Icon: ThermometerSun, word: 'Can anneal', legend: 'Optional: baking the finished part raises its heat resistance and stiffness.',
+    test: (f) => f.print.annealing.recommended, title: (f) => `Can be annealed${f.print.annealing.note ? `: ${f.print.annealing.note}` : ''}` },
+];
+
+export function PrintGlyph({ icon, size = 14 }: { icon: PrintIcon; size?: number }) {
+  return icon.Icon ? <icon.Icon size={size} aria-hidden /> : <ToxicMark size={size + 2} />;
+}
+
+/** Small, labeled warnings: icon + word, never color alone. */
+export function Hazards({ f, words = false, size = 14, optional = false }: { f: Filament; words?: boolean; size?: number; optional?: boolean }) {
+  return (
+    <span className="hzs">
+      {PRINT_ICONS.filter((i) => i.test(f) && (optional || !i.optional)).map((i) => (
+        <span key={i.id} className="hz" data-pi={i.id} title={i.title(f)} aria-label={i.word}>
+          <PrintGlyph icon={i} size={size} />{words && i.word}
+        </span>
+      ))}
+    </span>
+  );
+}
