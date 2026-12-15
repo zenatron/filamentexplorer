@@ -15,7 +15,7 @@ export interface PrinterProfile {
 }
 
 type Spec = Pick<PrinterProfile, 'maxNozzle' | 'maxBed' | 'enclosure' | 'chamberMax' | 'hardened'>;
-export interface Printer extends Spec { id: string; brand: string; model: string; note?: string; source?: string }
+export interface Printer extends Spec { id: string; brand: string; model: string; note?: string; source?: string; /** Max temperature of a dryer that ships with the printer (°C). */ dryer?: number }
 
 /**
  * Stock configurations, mostly from manufacturer spec pages (checked Dec 2026); `source` links the page used.
@@ -34,7 +34,7 @@ export const PRINTERS: Printer[] = [
   P('bambu-h2s', 'Bambu Lab', 'H2S', 350, 120, 'active', 65, true, undefined, 'https://wiki.bambulab.com/en/h2/manual/h2s-faq'),
   P('bambu-h2d', 'Bambu Lab', 'H2D', 350, 120, 'active', 65, true, undefined, 'https://bambulab.com/es/h2d/tech-specs'),
   P('bambu-h2d-pro', 'Bambu Lab', 'H2D Pro', 350, 120, 'active', 65, true, 'Tungsten carbide nozzle', 'https://wiki.bambulab.com/en/h2/manual/h2d-pro-faq'),
-  P('bambu-h3c', 'Bambu Lab', 'H3C', 350, 120, 'active', 65, true, '9-tool changer; AMS 3H dries at up to 85 °C', 'https://wiki.bambulab.com/en/h3c/manual/faq'),
+  { ...P('bambu-h3c', 'Bambu Lab', 'H3C', 350, 120, 'active', 65, true, '9-tool changer; AMS 3H dries at up to 85 °C', 'https://wiki.bambulab.com/en/h3c/manual/faq'), dryer: 85 },
   P('bambu-h2c', 'Bambu Lab', 'H2C', 350, 120, 'active', 65, true, 'Bed and chamber assumed equal to the H2D; check Bambu’s spec page'),
   // Prusa
   P('prusa-mini', 'Prusa', 'MINI+', 280, 100, 'open', 0, false),
@@ -105,7 +105,7 @@ export const DRYERS: { max: number; label: string; examples?: string }[] = [
   { max: 55, label: 'a 55 °C dryer' },
   { max: 65, label: 'a 65 °C dryer', examples: 'Bambu AMS 2 Pro' },
   { max: 70, label: 'a 70 °C dryer', examples: 'Sunlu S4, Creality Space Pi Plus' },
-  { max: 85, label: 'an 85 °C dryer', examples: 'Bambu AMS HT, Sunlu S4 Pro, Creality Space Pi X4' },
+  { max: 85, label: 'an 85 °C dryer', examples: 'Bambu AMS HT and AMS 3H, Sunlu S4 Pro, Creality Space Pi X4' },
   { max: 100, label: 'a 100 °C dryer' },
   { max: 120, label: 'a 120 °C oven', examples: 'lab or convection oven' },
 ];
@@ -115,7 +115,9 @@ export const DEFAULT_PROFILE: PrinterProfile = { printer: 'generic-corexy', ...p
 function pick(p: Printer): Spec {
   return { maxNozzle: p.maxNozzle, maxBed: p.maxBed, enclosure: p.enclosure, chamberMax: p.chamberMax, hardened: p.hardened };
 }
-export const fromPrinter = (cur: PrinterProfile, p: Printer): PrinterProfile => ({ ...cur, printer: p.id, ...pick(p) });
+/** Picking a printer applies its stock specs. A bundled dryer raises the dryer setting, but never lowers a better one you already have. */
+export const fromPrinter = (cur: PrinterProfile, p: Printer): PrinterProfile =>
+  ({ ...cur, printer: p.id, ...pick(p), dryerMax: p.dryer ? Math.max(cur.dryerMax, p.dryer) : cur.dryerMax });
 
 /** True when the profile's machine values still equal the chosen printer's stock values. */
 export function isStock(p: PrinterProfile): boolean {
@@ -129,6 +131,9 @@ export function normalizeProfile(p: Partial<PrinterProfile> & { dryer?: boolean 
   if (p.dryerMax === undefined) out.dryerMax = p.dryer === false ? 0 : 70;
   if (p.chamberMax === undefined) out.chamberMax = p.enclosure === 'active' ? 60 : 0;
   if (!p.printer) out.printer = 'custom';
+  // Profiles saved before printers carried their bundled dryer (e.g. H3C with the 85 °C AMS 3H).
+  const bundled = printerById[out.printer]?.dryer;
+  if (bundled && out.dryerMax < bundled) out.dryerMax = bundled;
   delete out.dryer;
   return out;
 }
