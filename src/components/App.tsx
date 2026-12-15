@@ -8,7 +8,7 @@ import { usePersistent, useCompare, MAX_COMPARE } from '../lib/store';
 import { ProfileBar } from './ProfileBar';
 import { FilterRail } from './FilterRail';
 import { SpecCard } from './SpecCard';
-import { FieldView, sortRows, type Sort } from './FieldView';
+import { FieldView, SortControl, sortRows, type Sort } from './FieldView';
 import { SpecSheet } from './SpecSheet';
 import { CompareView } from './CompareView';
 import { AshbyView } from './AshbyView';
@@ -108,9 +108,12 @@ export default function App() {
               <b>{visible.length}</b> {visible.length === 1 ? 'material' : 'materials'}
               {blockedCount > 0 && <span className="count-blocked"> · {blockedCount} out of reach</span>}
             </p>
+            <div className="toolbar-r">
+            <SortControl sort={sort} onSort={setSort} layout={layout.v} />
             <div className="seg" role="radiogroup" aria-label="Layout">
               <button role="radio" aria-checked={layout.v === 'field'} onClick={() => setLayout({ v: 'field' })}><Rows3 size={14} />Ranges</button>
               <button role="radio" aria-checked={layout.v === 'cards'} onClick={() => setLayout({ v: 'cards' })}><LayoutGrid size={14} />Cards</button>
+            </div>
             </div>
           </div>
           {ordered.length === 0 ? (

@@ -26,7 +26,12 @@ export function InfoTip({ k, label, wide }: { k: string; label?: string; wide?: 
   }, [open]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: Event) => { if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return; setOpen(false); setPinned(false); };
+    const close = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      // Long legends scroll inside the popover; only page scrolls close it.
+      if (e.type === 'scroll' && pop.current?.contains(e.target as Node)) return;
+      setOpen(false); setPinned(false);
+    };
     const outside = (e: PointerEvent) => { if (!btn.current?.contains(e.target as Node) && !pop.current?.contains(e.target as Node)) { setOpen(false); setPinned(false); } };
     addEventListener('scroll', close, true);
     addEventListener('keydown', close);

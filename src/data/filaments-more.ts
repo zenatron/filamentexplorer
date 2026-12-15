@@ -2,15 +2,15 @@ import type { Filament, MinMax, Range, Enclosure, Ratings } from './types';
 
 /* Compact builders — same schema as filaments.ts. All values are draft, representative ranges
    for printed XY specimens; annealed/crystallized values are called out in notes, not mixed in. */
-const M = (tensileXY: Range, tensileZ: Range | null, flexModulus: Range, elongation: Range, izod: Range | null) => ({ tensileXY, tensileZ, flexModulus, elongation, izod });
-const T = (hdt: Range | null, tg: number, maxUse: number) => ({ hdt, tg, maxUse });
-const C = (type: Enclosure, temp?: MinMax) => (temp ? { type, temp } : { type });
-const P = (nozzle: MinMax, bed: MinMax, chamber: { type: Enclosure; temp?: MinMax }, dry: [number, number], o: { hardened?: boolean; dd?: boolean; anneal?: string } = {}) => ({
+export const M = (tensileXY: Range, tensileZ: Range | null, flexModulus: Range, elongation: Range, izod: Range | null) => ({ tensileXY, tensileZ, flexModulus, elongation, izod });
+export const T = (hdt: Range | null, tg: number, maxUse: number) => ({ hdt, tg, maxUse });
+export const C = (type: Enclosure, temp?: MinMax) => (temp ? { type, temp } : { type });
+export const P = (nozzle: MinMax, bed: MinMax, chamber: { type: Enclosure; temp?: MinMax }, dry: [number, number], o: { hardened?: boolean; dd?: boolean; anneal?: string } = {}) => ({
   nozzle, bed, chamber, hardenedNozzle: !!o.hardened, directDrive: !!o.dd,
   drying: { temp: dry[0], hours: dry[1] },
   annealing: o.anneal ? { recommended: true, note: o.anneal } : { recommended: false },
 });
-const R = (layerAdhesion: number, creep: number, uv: number, chemical: number, difficulty: number, warping: number): Ratings => ({ layerAdhesion, creep, uv, chemical, difficulty, warping });
+export const R = (layerAdhesion: number, creep: number, uv: number, chemical: number, difficulty: number, warping: number): Ratings => ({ layerAdhesion, creep, uv, chemical, difficulty, warping });
 
 export const more: Filament[] = [
   // ── Polylactides ───────────────────────────────────────────

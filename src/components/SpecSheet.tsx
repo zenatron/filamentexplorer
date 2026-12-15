@@ -44,7 +44,7 @@ function Row({ axis, f, note }: { axis: Axis; f: Filament; note?: string }) {
     <div className="ss-row" data-family={f.family}>
       <div className="ss-label"><span className="ss-label-top">{axis.label}<InfoTip k={axis.key} label={axis.label} />{ek && <Est f={f} k={ek} />}</span>{note && <small>{note}</small>}</div>
       <div className="ss-band"><Band axis={axis} f={f} /></div>
-      <div className="ss-range">{r ? (r[0] !== r[2] ? `${fmt(axis, r[0])}–${fmt(axis, r[2])}` : fmt(axis, r[0])) : ''} <span>{axis.unit}</span></div>
+      <div className="ss-range">{r ? <>{r[0] !== r[2] ? `${fmt(axis, r[0])}–${fmt(axis, r[2])}` : fmt(axis, r[0])} <span>{axis.unit}</span></> : <span>{axis.nullLabel ?? 'n/a'}</span>}</div>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           <h3>Thermal</h3>
           <Row axis={metric('heat')} f={f} note="HDT @ 0.45 MPa" />
           <dl className="ss-kv">
-            <div><dt>Glass transition (T<sub>g</sub>)<InfoTip k="tg" label="Glass transition" /><Est f={f} k="tg" /></dt><dd>{f.thermal.tg} °C</dd></div>
+            <div><dt>Glass transition (T<sub>g</sub>)<InfoTip k="tg" label="Glass transition" /><Est f={f} k="tg" /></dt><dd>{f.family === 'metal' ? 'n/a (metal)' : `${f.thermal.tg} °C`}</dd></div>
             <div><dt>Max continuous use<InfoTip k="maxUse" label="Max continuous use" /></dt><dd>{f.thermal.maxUse} °C</dd></div>
           </dl>
         </section>

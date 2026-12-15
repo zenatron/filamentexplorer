@@ -9,7 +9,7 @@ export interface Filters {
   tags: TagId[];
 }
 
-export type TagId = 'outdoor' | 'low-creep' | 'impact' | 'chemical' | 'flexible' | 'low-friction' | 'high-heat' | 'easy';
+export type TagId = 'outdoor' | 'low-creep' | 'impact' | 'chemical' | 'flexible' | 'low-friction' | 'high-heat' | 'easy' | 'esd' | 'fr' | 'light';
 
 export const TAGS: { id: TagId; label: string; test: (f: Filament) => boolean }[] = [
   { id: 'easy', label: 'Easy to print', test: (f) => f.ratings.difficulty <= 3 },
@@ -20,6 +20,9 @@ export const TAGS: { id: TagId; label: string; test: (f: Filament) => boolean }[
   { id: 'chemical', label: 'Chemical proof', test: (f) => f.ratings.chemical >= 8 },
   { id: 'flexible', label: 'Flexible', test: (f) => f.mech.flexModulus[1] < 500 },
   { id: 'low-friction', label: 'Low friction', test: (f) => f.id === 'pom' || f.family === 'polyamide' },
+  { id: 'esd', label: 'ESD-safe', test: (f) => !!f.traits?.some((t) => t === 'esd' || t === 'conductive') },
+  { id: 'fr', label: 'Flame-retardant', test: (f) => !!f.traits?.includes('flame-retardant') },
+  { id: 'light', label: 'Lightweight', test: (f) => f.env.density < 1.05 },
 ];
 
 export const DEFAULT_FILTERS: Filters = { query: '', families: [], maxCost: 1000, minHdt: 0, minUv: 1, tags: [] };
@@ -32,7 +35,7 @@ export function matches(f: Filament, x: Filters): boolean {
   for (const t of x.tags) if (!TAGS.find((d) => d.id === t)!.test(f)) return false;
   const q = x.query.trim().toLowerCase();
   if (q) {
-    const hay = [f.name, f.chemicalName, f.family, f.summary, ...f.bestUseCases].join(' ').toLowerCase();
+    const hay = [f.name, f.chemicalName, f.family, f.summary, ...f.bestUseCases, ...(f.aliases ?? [])].join(' ').toLowerCase();
     if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
   }
   return true;

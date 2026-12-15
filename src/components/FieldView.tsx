@@ -103,3 +103,29 @@ export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen }: Pr
     </div>
   );
 }
+
+const SORT_KEYS: { id: string; label: string; defaultDir: 1 | -1 }[] = [
+  { id: 'name', label: 'Name', defaultDir: 1 },
+  ...AXES.map((a) => ({ id: a.key, label: a.label, defaultDir: (a.better === 'low' ? 1 : -1) as 1 | -1 })),
+  { id: 'print', label: 'Print difficulty', defaultDir: 1 },
+];
+
+/** Sort picker for layouts without clickable column heads (cards, and the stacked table on narrow screens). */
+export function SortControl({ sort, onSort, layout }: { sort: Sort; onSort: (s: Sort) => void; layout: 'field' | 'cards' }) {
+  const asc = sort.dir > 0;
+  return (
+    <div className="sort-ctl" data-layout={layout}>
+      <label>
+        <span className="sort-lbl">Sort</span>
+        <select value={sort.key} aria-label="Sort by"
+          onChange={(e) => onSort({ key: e.target.value, dir: SORT_KEYS.find((k) => k.id === e.target.value)!.defaultDir })}>
+          {SORT_KEYS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+        </select>
+      </label>
+      <button className="sort-dir" onClick={() => onSort({ ...sort, dir: (-sort.dir) as 1 | -1 })}
+        aria-label={`Sorted ${asc ? 'ascending' : 'descending'}. Reverse`} title={asc ? 'Ascending' : 'Descending'}>
+        {asc ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+      </button>
+    </div>
+  );
+}

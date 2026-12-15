@@ -13,7 +13,19 @@ export type Family =
   | 'polyolefin'
   | 'specialty'
   | 'superpolymer'
-  | 'support';
+  | 'support'
+  | 'metal';
+
+/** Properties that change how a material is printed or what it is for, beyond the numbers. */
+export type Trait =
+  | 'foaming' // foams in the nozzle: temperature sets density
+  | 'special-bed' // won't stick to standard plates
+  | 'sinter' // green part must be debound and sintered
+  | 'brittle' // the strand snaps in tight bends (AMS, long Bowden tubes)
+  | 'esd' // static-dissipative
+  | 'conductive' // electrically conductive
+  | 'flame-retardant' // self-extinguishing, UL 94 V-0 class
+  | 'soluble'; // dissolves away (water or limonene)
 
 export type Enclosure = 'open' | 'passive' | 'active';
 export type Moisture = 'low' | 'medium' | 'high' | 'extreme';
@@ -50,7 +62,10 @@ export interface Filament {
   name: string;
   chemicalName: string;
   family: Family;
-  morphology: 'amorphous' | 'semi-crystalline' | 'elastomeric' | 'water-soluble';
+  morphology: 'amorphous' | 'semi-crystalline' | 'elastomeric' | 'water-soluble' | 'metal-filled';
+  /** Trade names and other words people search for (PLA+, Ultem, Nylon…). */
+  aliases?: string[];
+  traits?: Trait[];
   summary: string;
   pros: string[];
   cons: string[];
@@ -106,4 +121,5 @@ export const FAMILIES: Record<Family, { label: string; short: string }> = {
   specialty: { label: 'Specialty', short: 'SPC' },
   superpolymer: { label: 'High-performance', short: 'HPP' },
   support: { label: 'Supports', short: 'SUP' },
+  metal: { label: 'Sinterable metals', short: 'MTL' },
 };

@@ -1,4 +1,5 @@
-import { Wind, Droplets, Flame, Box, Gem, Spline, ThermometerSun, createLucideIcon, type LucideIcon } from 'lucide-react';
+import { Wind, Droplets, Flame, Box, Gem, Spline, ThermometerSun, Bubbles, Layers2, Factory, Zap, Cable, ShieldCheck, GlassWater, createLucideIcon, type LucideIcon } from 'lucide-react';
+import type { Trait } from '../data/types';
 
 /** A part whose ends curl up off the bed. Lucide has no warping glyph. */
 const Warp = createLucideIcon('warp', [
@@ -7,6 +8,16 @@ const Warp = createLucideIcon('warp', [
   ['path', { d: 'M18.2 6.5l1.8 3M3 11.5v4', key: 'ends' }],
   ['path', { d: 'M2 20h20', key: 'bed' }],
 ]);
+
+/** A strand snapped in two. Lucide has no glyph for brittle filament. */
+const Snap = createLucideIcon('snap', [
+  ['path', { d: 'M3 17c2.5-1 4.5-2.8 6-5', key: 'a' }],
+  ['path', { d: 'M15 12c1.5-2.2 3.5-4 6-5', key: 'b' }],
+  ['path', { d: 'm10.5 9 1 2-1.5 1.5 1 2', key: 'c' }],
+  ['path', { d: 'm13.5 9.5-1 2 1.5 1.5-1 2', key: 'd' }],
+]);
+
+const has = (f: Filament, t: Trait) => !!f.traits?.includes(t);
 
 /** Warping rating at or above which a material gets the warp icon. */
 export const WARP_AT = 6;
@@ -28,6 +39,8 @@ export interface PrintIcon {
   id: string;
   /** Not a printing requirement: shown on the datasheet, not in table rows. */
   optional?: boolean;
+  /** What the material is for (ESD, flame-retardant…), not what printing it needs. Listed after the requirements. */
+  feature?: boolean;
   /** Lucide icon, or null for the GHS mark. */
   Icon: LucideIcon | null;
   word: string;
@@ -58,6 +71,22 @@ export const PRINT_ICONS: PrintIcon[] = [
     test: (f) => f.print.hardenedNozzle, title: () => 'Abrasive: needs a hardened nozzle' },
   { id: 'flex', Icon: Spline, word: 'Flexible', legend: 'Soft and stretchy. Use a direct-drive extruder and print slowly; Bowden setups jam.',
     test: (f) => f.print.directDrive, title: () => 'Flexible: direct-drive extruder recommended' },
+  { id: 'foam', Icon: Bubbles, word: 'Foams', legend: 'Foams in the nozzle: hotter prints come out lighter and weaker. Lower the flow to match, and expect stringing.',
+    test: (f) => has(f, 'foaming'), title: () => 'Foams: temperature sets density, calibrate flow' },
+  { id: 'bed', Icon: Layers2, word: 'Special bed', legend: 'Won’t stick to standard plates. Use PP tape, a PP or garolite sheet, or the maker’s adhesive.',
+    test: (f) => has(f, 'special-bed'), title: () => 'Needs a special bed surface (PP tape, PP sheet or dedicated glue)' },
+  { id: 'brittle', Icon: Snap, word: 'Brittle strand', legend: 'The filament snaps in tight bends. Feed it from an external spool on a short, gentle path, not through an AMS or a long Bowden tube.',
+    test: (f) => has(f, 'brittle'), title: () => 'Brittle strand: external spool, short gentle path' },
+  { id: 'sinter', Icon: Factory, word: 'Sinter after', legend: 'Prints a “green” part that must be debound and sintered in a furnace, usually by a service. It shrinks about 16–20%.',
+    test: (f) => has(f, 'sinter'), title: () => 'Must be debound and sintered after printing (shrinks ~16–20%)' },
+  { id: 'esd', feature: true, Icon: Zap, word: 'ESD-safe', legend: 'Static-dissipative: bleeds off charge slowly instead of sparking. Safe around sensitive electronics.',
+    test: (f) => has(f, 'esd'), title: () => 'ESD-safe: static-dissipative' },
+  { id: 'conductive', feature: true, Icon: Cable, word: 'Conductive', legend: 'Conducts electricity, with high resistance. Fine for touch sensors and low-current circuits, not for power.',
+    test: (f) => has(f, 'conductive'), title: () => 'Electrically conductive (high resistance)' },
+  { id: 'fr', feature: true, Icon: ShieldCheck, word: 'Flame-retardant', legend: 'Self-extinguishing (UL 94 V-0 class). Check the exact grade’s certificate if you need compliance.',
+    test: (f) => has(f, 'flame-retardant'), title: () => 'Flame-retardant: self-extinguishing (UL 94 V-0 class)' },
+  { id: 'soluble', feature: true, Icon: GlassWater, word: 'Dissolves', legend: 'Dissolves away after printing: PVA and BVOH in water, HIPS in limonene. Used as removable support.',
+    test: (f) => has(f, 'soluble'), title: (f) => (f.id === 'hips' ? 'Dissolves in limonene' : 'Dissolves in water') },
   { id: 'anneal', optional: true, Icon: ThermometerSun, word: 'Can anneal', legend: 'Optional: baking the finished part raises its heat resistance and stiffness.',
     test: (f) => f.print.annealing.recommended, title: (f) => `Can be annealed${f.print.annealing.note ? `: ${f.print.annealing.note}` : ''}` },
 ];

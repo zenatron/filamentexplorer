@@ -27,7 +27,8 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }
     // Name hits first, then chemical name, then anything else the filter matches (uses, summary).
     const rank = (f: (typeof filaments)[number]) => {
       const n = f.name.toLowerCase(), c = f.code.toLowerCase(), ch = f.chemicalName.toLowerCase();
-      return n.startsWith(ql) ? 0 : n.includes(ql) || c.includes(ql) ? 1 : ch.includes(ql) ? 2 : 3;
+      const al = (f.aliases ?? []).map((a) => a.toLowerCase());
+      return n.startsWith(ql) || al.includes(ql) ? 0 : n.includes(ql) || c.includes(ql) || al.some((a) => a.includes(ql)) ? 1 : ch.includes(ql) ? 2 : 3;
     };
     return filaments.filter((f) => matches(f, { ...DEFAULT_FILTERS, query: q }))
       .map((f, i) => ({ f, r: rank(f), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.f);

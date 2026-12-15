@@ -2,11 +2,11 @@
 
 **Pick a 3D printing filament by what the part has to survive and what your printer can actually print.**
 
-56 materials, from PLA to PEEK, on shared scales. Every number traces back to a manufacturer datasheet or is marked as an estimate. Tell it your printer once and everything it can't print gets flagged with the reason.
+82 materials, from PLA to PEEK and sinterable steel, on shared scales. Every number traces back to a manufacturer datasheet or is marked as an estimate. Tell it your printer once and everything it can't print gets flagged with the reason.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/explorer-dark.png">
-  <img alt="Explorer view: 56 materials as range bars for strength, stiffness, toughness, heat and cost, with printing requirements on the right" src="docs/screenshots/explorer-light.png">
+  <img alt="Explorer view: 82 materials as range bars for strength, stiffness, toughness, heat and cost, with printing requirements on the right" src="docs/screenshots/explorer-light.png">
 </picture>
 
 ## What's in it

@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useState } from 'react';
 import { MAX_COMPARE } from '../lib/store';
 import { FAMILIES, type Filament } from '../data/types';
 import { byId } from '../data/filaments';
@@ -24,7 +25,7 @@ export function radarScores(f: Filament) {
   };
 }
 
-function Radar({ items }: { items: Filament[] }) {
+function Radar({ items, hot, onHover }: { items: Filament[]; hot: string | null; onHover: (id: string | null) => void }) {
   const size = 400, c = size / 2, R = 128;
   const keys = Object.keys(radarScores(items[0]));
   const pt = (i: number, v: number) => {
@@ -46,11 +47,13 @@ function Radar({ items }: { items: Filament[] }) {
           </g>
         );
       })}
-      {items.map((f, s) => {
+      {/* The highlighted series is drawn last so it sits on top of the others. */}
+      {items.map((f, s) => [f, s] as const).sort(([a], [b]) => Number(a.id === hot) - Number(b.id === hot)).map(([f, s]) => {
         const sc = Object.values(radarScores(f));
         const pts = sc.map((v, i) => pt(i, Math.max(v, 0.03)));
         return (
-          <g key={f.id} data-family={f.family} className="radar-series">
+          <g key={f.id} data-family={f.family} className="radar-series" data-hot={hot === f.id || undefined} data-dim={(hot && hot !== f.id) || undefined}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(f.id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(null)}>
             <polygon points={pts.map((p) => p.join(',')).join(' ')} strokeDasharray={DASH[s]} />
             {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3} />)}
           </g>
@@ -98,6 +101,16 @@ interface Props { ids: string[]; onRemove: (id: string) => void; onAdd: (id: str
 
 export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) {
   const items = ids.map((id) => byId[id]).filter(Boolean);
+  // Hover (mouse) previews a material; a tap on its legend row or column head pins it (touch has no hover).
+  const [hover, setHover] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const hot = hover ?? (pinned && ids.includes(pinned) ? pinned : null);
+  const dim = (id: string) => (hot && hot !== id) || undefined;
+  const hoverProps = (id: string) => ({
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && setHover(id),
+    onPointerLeave: (e: React.PointerEvent) => e.pointerType === 'mouse' && setHover(null),
+  });
+  const togglePin = (id: string) => setPinned((p) => (p === id ? null : id));
   const picker = items.length < MAX_COMPARE
     ? <MaterialPicker exclude={ids} onPick={onAdd} blockedOf={blockedOf} placeholder={items.length ? 'Add another material…' : 'Search materials to compare…'} />
     : <p className="muted small">Six is the limit. Remove one to add another.</p>;
@@ -111,7 +124,7 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
       </section>
     );
   }
-  const cols = `minmax(150px, 200px) repeat(${items.length}, minmax(140px, 1fr))`;
+  const cols = `var(--ccols-label, minmax(150px, 200px)) repeat(${items.length}, minmax(var(--ccol-min, 140px), 1fr))`;
   return (
     <section className="compare">
       <div className="compare-top">
@@ -119,9 +132,12 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
           <h1>Compare</h1>
           <ul>
             {items.map((f, s) => (
-              <li key={f.id} data-family={f.family}>
+              <li key={f.id} data-family={f.family} data-hot={hot === f.id || undefined} data-dim={dim(f.id)} {...hoverProps(f.id)}>
+                <button className="legend-pick" onClick={() => togglePin(f.id)} aria-pressed={pinned === f.id}
+                  aria-label={`Highlight ${f.name}`} title="Highlight in the chart and table">
                 <svg width="28" height="10" aria-hidden><line x1="1" y1="5" x2="27" y2="5" strokeDasharray={DASH[s]} className="legend-line" /></svg>
                 <span className="slot">{SLOT[s]}</span>
+                </button>
                 <button className="link" onClick={() => onOpen(f.id)}>{f.name}</button>
                 {blockedOf(f).length > 0 && <span className="blocked-reason">{blockedOf(f)[0]}</span>}
                 <button className="icon-btn sm" onClick={() => onRemove(f.id)} aria-label={`Remove ${f.name}`}><X size={14} /></button>
@@ -131,17 +147,23 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
           {picker}
           <p className="muted small">Radar scores are each property’s position on the shared scale (log where noted). Ease = 10 − difficulty. Value = cheaper is further out.</p>
         </div>
-        <Radar items={items} />
+        <Radar items={items} hot={hot} onHover={setHover} />
       </div>
 
-      <div className="ctable" role="table" style={{ ['--ccols' as any]: cols }}>
+      <div className="ctable" role="table" style={{ ['--ccols' as any]: cols }} data-hot={hot || undefined}>
         <div className="ct-head" role="row">
           <span role="columnheader"><span className="props-key">Properties<InfoTip k="legend" label="all properties" wide /></span></span>
-          {items.map((f, s) => <span role="columnheader" key={f.id} data-family={f.family}><span className="slot">{SLOT[s]}</span>{f.name}</span>)}
+          {items.map((f, s) => (
+            <span role="columnheader" key={f.id} data-family={f.family} data-hot={hot === f.id || undefined} data-dim={dim(f.id)} {...hoverProps(f.id)}>
+              <button className="ct-name" onClick={() => togglePin(f.id)} aria-pressed={pinned === f.id} title="Highlight this material">
+                <span className="slot">{SLOT[s]}</span>{f.name}
+              </button>
+            </span>
+          ))}
         </div>
         {ROWS.map((g) => (
           <div key={g.group} role="rowgroup">
-            <div className="ct-group" role="row"><span role="cell">{g.group}</span></div>
+            <div className="ct-group" role="row"><span role="cell" className="ct-group-label">{g.group}</span></div>
             {g.rows.map((r) => {
               const vals = items.map((f) => r.value(f));
               const valid = vals.filter((v): v is number => v !== null);
@@ -150,7 +172,7 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
                 <div className="ct-row" role="row" key={r.label}>
                   <span role="rowheader" className="ct-label">{r.label}{r.help && <InfoTip k={r.help} label={r.label} />}{r.better && <small className="ct-dir">{r.better === 'high' ? '↑ higher is better' : r.better === 'low' ? '↓ lower is better' : '↔ trade-off'}</small>}</span>
                   {items.map((f, i) => (
-                    <span role="cell" key={f.id} className="ct-cell" data-family={f.family} data-best={best !== null && vals[i] === best || undefined}>
+                    <span role="cell" key={f.id} className="ct-cell" data-family={f.family} data-hot={hot === f.id || undefined} data-dim={dim(f.id)} {...hoverProps(f.id)} data-best={best !== null && vals[i] === best || undefined}>
                       <span className="ct-val">{r.text(f)}{best !== null && vals[i] === best && <span className="best-tag">Best</span>}</span>
                       {r.axis && <Band axis={r.axis} f={f} showValue={false} />}
                     </span>

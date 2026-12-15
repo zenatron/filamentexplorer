@@ -1,6 +1,8 @@
 import type { Filament } from './types';
 import { more } from './filaments-more';
 import { applySources } from './sources';
+import { added, EXTRA } from './filaments-new';
+import { FAMILIES } from './types';
 
 /**
  * Generic material data. Values are representative ranges for printed XY specimens
@@ -311,6 +313,11 @@ const base: Filament[] = [
   },
 ];
 
-export const filaments: Filament[] = [...base, ...more].map(applySources).sort((a, b) => a.code.localeCompare(b.code));
+const FAMILY_ORDER = Object.keys(FAMILIES);
+/** Default order: by family, then catalogue code. */
+export const filaments: Filament[] = [...base, ...more, ...added]
+  .map((f) => (EXTRA[f.id] ? { ...f, aliases: [...(f.aliases ?? []), ...(EXTRA[f.id].aliases ?? [])], traits: [...(f.traits ?? []), ...(EXTRA[f.id].traits ?? [])] } : f))
+  .map(applySources)
+  .sort((a, b) => FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family) || a.code.localeCompare(b.code));
 
 export const byId = Object.fromEntries(filaments.map((f) => [f.id, f])) as Record<string, Filament>;

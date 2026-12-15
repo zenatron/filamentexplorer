@@ -24,7 +24,7 @@ const PRESETS: { label: string; x: string; y: string }[] = [
 ];
 
 interface Prefs { x: string; y: string; logX: boolean | null; logY: boolean | null; mode: 'dots' | 'ranges'; size: string; outlines: boolean; off: Family[] }
-const DEFAULT: Prefs = { x: 'cost', y: 'heat', logX: null, logY: null, mode: 'dots', size: 'none', outlines: false, off: [] };
+const DEFAULT: Prefs = { x: 'cost', y: 'heat', logX: null, logY: null, mode: 'dots', size: 'none', outlines: false, off: ['metal'] };
 
 function niceTicks(lo: number, hi: number, log: boolean, n: number): number[] {
   if (!log || Math.log10(hi / lo) < 1.1) return scaleLinear().domain([lo, hi]).ticks(n);
@@ -41,7 +41,7 @@ const rangeText = (a: Axis, f: Filament) => {
 };
 
 export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) {
-  const [p, setP] = usePersistent<Prefs>('fx.ashby', DEFAULT);
+  const [p, setP] = usePersistent<Prefs>('fx.ashby2', DEFAULT);
   const set = (patch: Partial<Prefs>) => setP({ ...p, ...patch });
   const [hover, setHover] = useState<string | null>(null);
   const [hoverFam, setHoverFam] = useState<Family | null>(null);

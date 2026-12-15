@@ -17,12 +17,15 @@ function score(f: Filament, q: string): number {
   if (!q) return 1;
   const name = norm(f.name), code = norm(f.code), chem = norm(f.chemicalName), fam = norm(FAMILIES[f.family].label);
   const uses = norm(f.bestUseCases.join(' '));
+  const aliases = (f.aliases ?? []).map(norm);
+  const qa = norm(q);
+  if (aliases.includes(qa)) return 90;
   let s = 0;
   for (const w of q.split(' ')) {
     if (name === w) s += 100;
     else if (name.startsWith(w)) s += 60;
     else if (name.split(' ').some((p) => p.startsWith(w))) s += 40;
-    else if (name.includes(w) || code.includes(w)) s += 25;
+    else if (name.includes(w) || code.includes(w) || aliases.some((a) => a.includes(w))) s += 25;
     else if (chem.includes(w) || fam.includes(w)) s += 12;
     else if (uses.includes(w)) s += 5;
     else return 0;

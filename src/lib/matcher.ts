@@ -110,6 +110,8 @@ export function rank(all: { f: Filament; blocked: string[] }[], needs: Needs): {
   const scored: Match[] = all.map(({ f, blocked }) => {
     const fails = crits.map((c) => c.fail?.(f)).filter((x): x is string => !!x);
     if (b.cap && f.env.cost[0] > b.cap) fails.push(`costs $${f.env.cost[0]}+/kg`);
+    // Sinterable metals are a different process (debind + furnace); the matcher ranks printable plastics.
+    if (f.traits?.includes('sinter')) fails.push('needs a debind-and-sinter service');
     const parts: Part[] = crits.map((c) => ({ label: c.label, score: c.score(f), weight: 1 }));
     if (b.weight) parts.push({ label: 'Price', score: 1 - pos('cost', f), weight: b.weight });
     parts.push({ label: 'Ease of printing', score: (10 - f.ratings.difficulty) / 9, weight: b.ease });
