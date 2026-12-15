@@ -246,6 +246,8 @@ export const SOURCES: Record<string, Sheet[]> = {
     { by: PM, product: 'PolyFlex TPU90 TDS V5.4', url: 'https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyFlex_TPU90_TDS_EN_V5.4.pdf?v=1731956392',
       note: 'Shore 90A. Tensile and elongation per ISO 37 (rubber method), printed specimens.',
       tensileXY: [30.1, 2.4], elongation: 592, density: 1.12, nozzle: [210, 230], bed: [25, 60], dry: [70, 8] },
+    { by: 'Stratasys', product: 'FDM TPU 92A MDS 0625a', url: 'https://www.stratasys.com/siteassets/materials/materials-catalog/fdm-materials/tpu-92a/fdm-tpu92a-materialdata-sheet-0625a.pdf',
+      note: 'Shore 92A. Printed XY specimens, 0.254 mm layers; ultimate tensile. Printed HDT at 66 psi is 30 °C (not used for an elastomer).', tensileXY: [19.2, 0.4], elongation: [560, 27], tg: -43, density: 1.14 },
   ],
   'tpu-75d': [
     { by: 'NinjaTek', product: 'Armadillo 75D technical specifications', url: 'https://ninjatek.com/wp-content/uploads/Armadillo-TDS.pdf',
@@ -256,6 +258,122 @@ export const SOURCES: Record<string, Sheet[]> = {
     { by: 'Stratasys', product: 'PPSF MDS 0618a', url: 'https://www.stratasys.com/contentassets/4a9e5b1984204b84af8c200210dda4aa/mds_fdm_fortusppsf_0618a.pdf?v=4aa41b',
       note: 'Fortus-printed on the long edge (XZ). HDT is only given at 1.82 MPa (189 °C), so it is not used. Notched Izod 59 J/m.',
       tensileXY: 55, flexModulus: 2200, elongation: 3, tg: 230, density: 1.28 },
+  ],
+  // ── Sourcing pass 2, Dec 2026 ──
+  'pc-pbt': [
+    { by: PM, product: 'PC-PBT TDS V5.4', url: 'https://cdn.shopify.com/s/files/1/0548/7299/7945/files/Polymaker_PC_PBT_TDS_EN_V5.4.pdf?v=1731958091',
+      note: 'Read from the Polymaker wiki copy. Printed at 260 °C, 90 °C chamber, 100% infill; ISO 527/178/179/75. HDT at 1.8 MPa is 91 °C.',
+      tensileXY: 50.4, tensileZ: [37.9, 0.3], flexModulus: 1950, elongation: [4.6, 0.7], impact: [33, 0.3], hdt: 107, tg: 140, density: 1.2, nozzle: [260, 280], bed: [100, 115], dry: [75, 6] },
+  ],
+  breakaway: [
+    { by: PM, product: 'PolySupport for PLA TDS V5.4', url: 'https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySupport_TDS_EN_V5.4.pdf?v=1731962374',
+      note: 'Print settings and density only; no mechanical table.', density: 1.22, nozzle: [220, 230], bed: [25, 60], dry: [55, 6] },
+  ],
+  bvoh: [
+    { by: 'Verbatim', product: 'BVOH 1.75 mm (#55903) specifications', url: 'https://www.verbatim-europe.com/en/3d/products/verbatim-bvoh-filament-175-mm-natural-55903',
+      note: 'Product specifications; specimen type not stated, so tensile 45 MPa and flexural modulus 2900 MPa are not used. Vicat 92 °C.', density: 1.14, nozzle: [200, 220], bed: [60, 60] },
+  ],
+  'pp-cf': [
+    { by: PR, product: 'Prusament PP Carbon Fiber TDS 1.0', url: 'https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2025/01/b4ef2bf6-technical-data-sheet-1.pdf', note: PR_NOTE + ' Printed on an MK4 at 270 °C.',
+      tensileXY: [27.3, 0.7], flexModulus: [1800, 100], impact: [14.5, 0.3], hdt: 158, density: 0.91, nozzle: [260, 280], bed: [75, 95] },
+  ],
+  'pp-gf': [
+    { by: PR, product: 'Prusament PP Glass Fiber TDS 1.0', url: 'https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2025/07/512923fd-tds_pp_glass_fiber_en.pdf', note: PR_NOTE,
+      tensileXY: [40.3, 2.9], flexModulus: [2100, 100], impact: [7.9, 0.4], hdt: 138, density: 1.12, nozzle: [235, 255], bed: [85, 105] },
+    { by: 'BASF Forward AM', product: 'Ultrafuse PP GF30', url: 'https://forward-am.com/material-portfolio/ultrafuse-filaments-for-fused-filaments-fabrication-fff/reinforced-filaments/ultrafuse-pp-gf30/',
+      note: 'Product-page values for printed XY and ZX specimens; no notched impact given.', tensileXY: 41.7, tensileZ: 15.9, flexModulus: 3507, elongation: 4.4, nozzle: [240, 260] },
+  ],
+  pet: [
+    { by: 'BASF Forward AM', product: 'Ultrafuse PET', url: 'https://forward-am.com/material-portfolio/ultrafuse-filaments-for-fused-filaments-fabrication-fff/standard-filaments/ultrafuse-pet/',
+      note: 'Product-page values for printed XY and ZX specimens. Impact is notched Izod in kJ/m².', tensileXY: 33.4, tensileZ: 17.2, flexModulus: 2063, elongation: 2.7, impact: 2.1, impactTest: 'izod', nozzle: [210, 230], bed: [60, 80] },
+  ],
+  'pei-9085': [
+    { by: 'Stratasys', product: 'ULTEM 9085 resin MDS 0426a', url: 'https://www.stratasys.com/contentassets/264560ca109a4876a3761fde68c3ab5e/mds_fdm_ultem9085_0426a.pdf', note: 'Fortus-printed, 0.25 mm layers. Tensile is on-edge (XZ) yield, Z is upright (ZX); HDT is at 66 psi (0.45 MPa).',
+      tensileXY: [69.2, 1], tensileZ: [39.4, 8.7], flexModulus: 2400, elongation: [5.4, 0.5], hdt: 178, tg: 177, density: 1.27 },
+    { by: 'Zortrax', product: 'Z-PEI 9085 TDS 2.00', url: 'https://zortrax.com/wp-content/uploads/2020/10/Z-PEI_9085_Technical_Data_Sheet_eng_1.pdf', note: 'ISO 527/178/75. The sheet does not state print orientation.',
+      tensileXY: 54, flexModulus: 2170, elongation: 3, hdt: 158, tg: 186, density: 1.34 },
+  ],
+  pekk: [
+    { by: 'Stratasys', product: 'Antero 800NA MDS 1026a', url: 'https://www.stratasys.com/siteassets/materials/materials-catalog/fdm-materials/antero-800na/mds_fdm_antero-800na_1026a.pdf', note: 'Fortus-printed, 0.25 mm layers. Tensile is on-edge (XZ) yield, Z is upright (ZX); HDT is at 66 psi (0.45 MPa).',
+      tensileXY: [90, 5.2], tensileZ: [50.1, 3.6], elongation: 6.4, hdt: 158, tg: 156, density: 1.28 },
+  ],
+  pa12: [
+    { by: 'Stratasys', product: 'FDM Nylon 12 MDS 0921a', url: 'https://www.stratasys.com/siteassets/materials/materials-catalog/fdm-materials/nylon-12/mds_fdm_nylon-12_0921a.pdf', note: 'Fortus-printed, 0.25 mm layers. Tensile is on-edge (XZ) yield, Z is upright (ZX); HDT is at 66 psi (0.45 MPa). Notched Izod: no break.',
+      tensileXY: [49.3, 0.5], tensileZ: [41.8, 0.7], flexModulus: 1260, elongation: [30, 23], hdt: 95, tg: 34, density: 1.01 },
+  ],
+  'tpu-70a': [
+    { by: 'NinjaTek', product: 'Chinchilla 75A technical specifications', url: 'https://ninjatek.com/wp-content/uploads/Chinchilla-TDS.pdf',
+      note: 'Shore 75A TPE. Ultimate tensile, ASTM D638; yield 5 MPa.', tensileXY: 22, elongation: 600, density: 1.13, nozzle: [225, 235] },
+  ],
+  'tpu-98a': [
+    { by: 'Fillamentum', product: 'Flexfill TPU 98A TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_Flexfill-TPU-98A_26082019.pdf',
+      note: 'Shore 98A / 60D. Tensile and elongation per DIN 53504 (rubber method); specimen preparation not stated.', tensileXY: 53.7, elongation: 318, density: 1.23, nozzle: [220, 240] },
+  ],
+  peba: [
+    { by: 'Fillamentum', product: 'Flexfill PEBA 90A TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/TDS_Flexfill-PEBA-90A_EN.pdf',
+      note: 'Shore 42D. Elongation at break >1000% (ASTM D638); tensile given only at 50% strain (9 MPa). Specimen preparation not stated.', flexModulus: 65, density: 1.0, nozzle: [225, 245], bed: [70, 90], dry: [70, 5] },
+    { by: 'colorFabb', product: 'varioShore PEBA 45D/90A', url: 'https://colorfabb.com/varioshore-peba-45d-90a-natural', note: 'Product page. Density given as 1.0–1.2 g/cm³.',
+      tg: -50, nozzle: [210, 260], bed: [40, 60] },
+  ],
+  hips: [
+    { by: 'Fillamentum', product: 'HIPS Extrafill TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_HIPS-Extrafill_03012019.pdf',
+      note: 'ISO 527/178. Specimen preparation not stated. Notched Izod 180 J/m.', tensileXY: 26, flexModulus: 2100, elongation: 40, density: 1.05, nozzle: [230, 250] },
+    { by: 'Fiberlogy', product: 'HIPS', url: 'https://fiberlogy.com/en/filaments/hips-en/hips-hips-en/',
+      note: 'Product page; yield strength, ISO 527/179. Specimen preparation not stated. HDT at 1.8 MPa 74 °C.', tensileXY: 25, impact: 12, density: 1.04, nozzle: [230, 245], bed: [100, 100], dry: [60, 4] },
+  ],
+  'asa-cf': [
+    { by: PM, product: 'Fiberon ASA-CF08', url: PM_TABLE, note: PM_NOTE, tensileXY: 43.5, impact: 5.5, hdt: 103, density: 1.09 },
+    { by: 'Fillamentum', product: 'ASA CF10 TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/TDS_ASA-CF10-Carbon_EN_13012025.pdf', note: 'Yield strength, ISO 527; specimen preparation not stated. Charpy is unnotched only (23 kJ/m²).', tensileXY: 45, elongation: 10, density: 1.04 },
+  ],
+  'metal-pla': [
+    { by: 'colorFabb', product: 'copperFill', url: 'https://colorfabb.com/copperfill', note: 'Product page; no mechanical values.', density: 3.9, tg: 55, nozzle: [195, 220], bed: [50, 60] },
+    { by: 'colorFabb', product: 'steelFill', url: 'https://colorfabb.com/steelfill', note: 'Product page; no mechanical values.', density: 3.13, tg: 55, nozzle: [190, 210], bed: [50, 60] },
+  ],
+  'metal-316l': [
+    { by: 'BASF Forward AM', product: 'Ultrafuse 316L (via Zortrax)', url: 'https://zortrax.com/filaments/forward-am-ultrafuse-316l/',
+      note: 'Sintered parts, ISO 6892-1: tensile 561 MPa (“up to”), yield 251 MPa, 53% elongation, HV10 128. Shrinks about 20%.', tensileXY: 561, elongation: 53 },
+  ],
+  'metal-174ph': [
+    { by: 'BASF Forward AM', product: 'Ultrafuse 17-4 PH (via Zortrax)', url: 'https://zortrax.com/filaments/forward-am-ultrafuse-17-4-ph/',
+      note: 'Sintered parts, ISO 6892-1: tensile 1004 MPa (“up to”), yield 764 MPa, 4% elongation, HV10 309. Shrinks about 20%.', tensileXY: 1004, elongation: 4 },
+  ],
+  pp: [
+    { by: 'Fillamentum', product: 'PP 2320 TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_PP-2320.pdf',
+      note: 'ISO 527; specimen preparation not stated. Charpy is unnotched only (184 kJ/m²).', tensileXY: 23, elongation: 20, density: 0.96, nozzle: [225, 245], bed: [90, 105] },
+  ],
+  obc: [
+    { by: 'Fillamentum', product: 'OBC 905 TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/TDS_OBC-905_EN_07102022_FI.pdf',
+      note: '3D-printed specimens at 200 °C, bed 65 °C; ASTM D1708 break values; Shore 53D. Notched Izod 347 J/m XY.', tensileXY: 14, tensileZ: 12, flexModulus: 244, elongation: 700, impact: 34.3, impactTest: 'izod', tg: -13, density: 0.905 },
+  ],
+  pvdf: [
+    { by: 'Fillamentum', product: 'Fluorodur (Kynar PVDF) TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_Fluorodur_EN_09122020_FI.pdf',
+      note: 'Yield strength, ASTM D638/D790; specimen preparation not stated. Izod given as 5 kJ/m² without notch condition, so not used.', tensileXY: 34, flexModulus: 1700, elongation: 8, density: 1.79, nozzle: [250, 270] },
+  ],
+  'pla-pha': [
+    { by: 'Fillamentum', product: 'NonOilen (PLA/PHB) TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_NonOilen_EN_03082020_FfN.pdf',
+      note: 'PLA blended with PHB (a PHA). ISO 527/179/75, yield strength; specimen preparation not stated. Vicat 150 °C. HDT (0.45 MPa) 119 °C is left out: NonOilen is a heat-resistant grade, unlike typical PLA/PHA.', tensileXY: 38.6, elongation: 7.7, impact: 2.4, nozzle: [175, 195], bed: [0, 50], dry: [65, 2] },
+  ],
+  tpe: [
+    { by: 'Fillamentum', product: 'Flexfill TPE 90A TDS', url: 'https://fillamentum.com/wp-content/uploads/2020/10/Technical_Data_Sheet_Flexfill_TPE_90A.pdf',
+      note: 'Shore 90A. Mechanical values given only as minimums (tensile >5 MPa, elongation >250%), so not used.', density: 1.15, nozzle: [225, 245], bed: [50, 60] },
+    { by: 'NinjaTek', product: 'Chinchilla 75A technical specifications', url: 'https://ninjatek.com/wp-content/uploads/Chinchilla-TDS.pdf',
+      note: 'Shore 75A TPE blend. Ultimate tensile, ASTM D638.', tensileXY: 22, elongation: 600, density: 1.13 },
+  ],
+  pps: [
+    { by: '3DXTech', product: 'ThermaX PPS TDS v3', url: 'https://cdn.shopify.com/s/files/1/0625/4185/6821/files/THERMAX_PPS_TDS_v3.pdf',
+      note: 'Printed XY-flat specimens at 335–345 °C; ISO 527/178/75. HDT is as printed (not annealed).', tensileXY: 50, flexModulus: 2540, elongation: 18, hdt: 90, density: 1.28, nozzle: [335, 345], bed: [110, 130] },
+  ],
+  psu: [
+    { by: '3DXTech', product: 'ThermaX PSU TDS v3', url: 'https://cdn.shopify.com/s/files/1/0625/4185/6821/files/THERMAX_PSU_TDS_v3.pdf',
+      note: 'Printed XY-flat specimens at 360–375 °C; ISO 527/178/75.', tensileXY: 52, flexModulus: 2050, elongation: 8, hdt: 172, tg: 187, density: 1.24, nozzle: [360, 375], bed: [120, 140] },
+  ],
+  'abs-cf': [
+    { by: '3DXTech', product: 'CarbonX ABS+CF TDS v3', url: 'https://cdn.shopify.com/s/files/1/0625/4185/6821/files/CarbonX_CF_ABS_TDS_v3.pdf',
+      note: 'Printed XY-flat specimens at 230 °C, bed 110 °C; ISO 527/178. The sheet lists HDT (0.45 MPa) as 76 °C, below plain ABS and its own Tg, so it is not used.', tensileXY: 46, flexModulus: 5260, elongation: 2, tg: 105, density: 1.11 },
+  ],
+  'ppe-ps': [
+    { by: '3DXTech', product: 'ThermaX PPE+PS TDS v1', url: 'https://cdn.shopify.com/s/files/1/0625/4185/6821/files/THERMAX_PPE_PS_TDS_v1.pdf',
+      note: 'Printed XY-flat specimens at 310 °C, bed 120 °C; ISO 527/178. HDT given only at 1.8 MPa (112 °C).', tensileXY: 67, flexModulus: 2300, elongation: 12, tg: 128, density: 1.10 },
   ],
   pva: [
     { by: BAMBU, product: 'PVA TDS V1.0', url: 'https://www.additive-x.com/shop/mpattachments/file/viewonline/id/844/product_id/2601', note: 'Print settings and density only; Bambu publishes no mechanical values for PVA.',
