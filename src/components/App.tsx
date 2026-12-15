@@ -3,7 +3,8 @@ import { Sun, Moon, Monitor, Rows3, LayoutGrid, X } from 'lucide-react';
 import { SearchBox } from './SearchBox';
 import { filaments, byId } from '../data/filaments';
 import { DEFAULT_PROFILE, constraintsFor, limitsFor, normalizeProfile, type PrinterProfile } from '../lib/profile';
-import { DEFAULT_FILTERS, matches, type Filters } from '../lib/filters';
+import { DEFAULT_FILTERS, matches, cycleProp, type Filters } from '../lib/filters';
+import { PropPill } from './PropPill';
 import { usePersistent, useCompare, MAX_COMPARE } from '../lib/store';
 import { ProfileBar } from './ProfileBar';
 import { FilterRail } from './FilterRail';
@@ -91,7 +92,9 @@ export default function App() {
           ))}
         </nav>
         <SearchBox value={filters.query} onChange={(query) => setFilters({ ...filters, query })} live={view === 'explorer'}
-          onOpen={setOpenId} onShowAll={() => setView('explorer')} inputRef={searchRef} />
+          onOpen={setOpenId} onShowAll={() => setView('explorer')} inputRef={searchRef}
+          activeProps={filters.props.map((p) => p.id)}
+          onProp={(id) => { setFilters({ ...filters, query: '', props: [...filters.props.filter((p) => p.id !== id), { id }] }); setView('explorer'); }} />
         <button className="icon-btn" onClick={() => setTheme({ mode: THEME_NEXT[theme.mode] })}
           aria-label={`Appearance: ${theme.mode}. Switch to ${THEME_NEXT[theme.mode]}`} title={`Appearance: ${theme.mode}`}>
           <ThemeIcon size={16} />
@@ -108,6 +111,15 @@ export default function App() {
               <b>{visible.length}</b> {visible.length === 1 ? 'material' : 'materials'}
               {blockedCount > 0 && <span className="count-blocked"> · {blockedCount} out of reach</span>}
             </p>
+            {filters.props.length > 0 && (
+              <div className="active-props" aria-label="Property filters">
+                {filters.props.map((p) => (
+                  <PropPill key={p.id} id={p.id} size="sm" state={p.not ? 'not' : 'has'}
+                    onClick={() => setFilters({ ...filters, props: cycleProp(filters.props, p.id) })}
+                    onRemove={() => setFilters({ ...filters, props: filters.props.filter((q) => q.id !== p.id) })} />
+                ))}
+              </div>
+            )}
             <div className="toolbar-r">
             <SortControl sort={sort} onSort={setSort} layout={layout.v} />
             <div className="seg" role="radiogroup" aria-label="Layout">

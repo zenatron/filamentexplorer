@@ -68,6 +68,7 @@ export const HELP: Record<string, Help> = {
     better: 'low',
     betterNote: 'Lower is easier to reach; it says nothing about part quality.',
   },
+  shore: { title: 'Shore hardness', text: 'How hard a flexible feels, measured by how far a needle sinks in. The A scale runs soft (60A, a gummy bear) to firm (98A, a shopping-cart wheel); the D scale continues from there (64D, 75D: a hard hat). Softer grades are harder to feed.', better: 'neither' },
   tg: {
     title: 'Glass transition (Tg)',
     text: 'Where the plastic changes from glassy to rubbery. Amorphous plastics such as ABS, PC and PETG sag close to their Tg, so HDT sits just below it. Semi-crystalline plastics such as nylon, PP and PEEK keep their crystals above Tg, so their HDT can be far higher, often after annealing.',

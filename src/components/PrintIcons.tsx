@@ -9,12 +9,11 @@ const Warp = createLucideIcon('warp', [
   ['path', { d: 'M2 20h20', key: 'bed' }],
 ]);
 
-/** A strand snapped in two. Lucide has no glyph for brittle filament. */
+/** A filament strand (cylinder) sheared through on a diagonal, the halves slipped apart. Lucide has no glyph for brittle filament. */
 const Snap = createLucideIcon('snap', [
-  ['path', { d: 'M3 17c2.5-1 4.5-2.8 6-5', key: 'a' }],
-  ['path', { d: 'M15 12c1.5-2.2 3.5-4 6-5', key: 'b' }],
-  ['path', { d: 'm10.5 9 1 2-1.5 1.5 1 2', key: 'c' }],
-  ['path', { d: 'm13.5 9.5-1 2 1.5 1.5-1 2', key: 'd' }],
+  ['path', { d: 'M7 4.5v7.4l8-2.8V4.5', key: 'top' }],
+  ['ellipse', { cx: '11', cy: '4.5', rx: '4', ry: '1.5', key: 'cap' }],
+  ['path', { d: 'M9 15.6l8-2.8v6.6a4 1.5 0 0 1-8 0z', key: 'bottom' }],
 ]);
 
 const has = (f: Filament, t: Trait) => !!f.traits?.includes(t);
@@ -45,6 +44,8 @@ export interface PrintIcon {
   Icon: LucideIcon | null;
   word: string;
   legend: string;
+  /** Extra words the search box matches to suggest this property as a filter. */
+  keywords: string;
   test: (f: Filament) => boolean;
   title: (f: Filament) => string;
 }
@@ -55,39 +56,39 @@ export interface PrintIcon {
  * "your printer can't", red for the toxic pictogram.
  */
 export const PRINT_ICONS: PrintIcon[] = [
-  { id: 'toxic', Icon: null, word: 'Toxic fumes', legend: 'Fumes are hazardous. Print with extraction or a sealed, filtered enclosure, away from people and pets.',
+  { id: 'toxic', Icon: null, word: 'Toxic fumes', keywords: 'toxic fumes hazard poison styrene formaldehyde', legend: 'Fumes are hazardous. Print with extraction or a sealed, filtered enclosure, away from people and pets.',
     test: (f) => f.env.fumes.level === 'high' || f.env.fumes.level === 'extreme', title: (f) => `Toxic fumes: ${f.env.fumes.note}` },
-  { id: 'fumes', Icon: Wind, word: 'Ventilate', legend: 'Noticeable fumes or VOCs. Ventilate the room or use a filtered enclosure.',
+  { id: 'fumes', Icon: Wind, word: 'Ventilate', keywords: 'ventilate fumes voc smell odor', legend: 'Noticeable fumes or VOCs. Ventilate the room or use a filtered enclosure.',
     test: (f) => f.env.fumes.level === 'moderate', title: (f) => `Ventilate: ${f.env.fumes.note}` },
-  { id: 'dry', Icon: Droplets, word: 'Dry first', legend: 'Hygroscopic: Dry the spool before printing and keep it sealed.',
+  { id: 'dry', Icon: Droplets, word: 'Dry first', keywords: 'dry drying hygroscopic moisture wet dryer', legend: 'Hygroscopic: Dry the spool before printing and keep it sealed.',
     test: (f) => f.env.moisture === 'high' || f.env.moisture === 'extreme', title: (f) => `Very hygroscopic: Dry ${f.print.drying.temp} °C for ${f.print.drying.hours} h before printing` },
-  { id: 'chamber', Icon: Flame, word: 'Heated chamber', legend: 'Needs an actively heated chamber to stop warping and layer splits.',
+  { id: 'chamber', Icon: Flame, word: 'Heated chamber', keywords: 'heated chamber hot chamber', legend: 'Needs an actively heated chamber to stop warping and layer splits.',
     test: (f) => f.print.chamber.type === 'active', title: (f) => `Needs a heated chamber${f.print.chamber.temp ? ` (${f.print.chamber.temp[0]}–${f.print.chamber.temp[1]} °C)` : ''}` },
-  { id: 'enclosure', Icon: Box, word: 'Enclosure', legend: 'Needs an enclosure (unheated is fine) to keep drafts off the part.',
+  { id: 'enclosure', Icon: Box, word: 'Enclosure', keywords: 'enclosure enclosed cover draft', legend: 'Needs an enclosure (unheated is fine) to keep drafts off the part.',
     test: (f) => f.print.chamber.type === 'passive', title: () => 'Needs an enclosure' },
-  { id: 'warp', Icon: Warp, word: 'Warps', legend: 'Corners lift and large flat parts curl. Use a brim, a well-prepared bed and an enclosure, and keep drafts off the print.',
+  { id: 'warp', Icon: Warp, word: 'Warps', keywords: 'warp warping curl lift shrink', legend: 'Corners lift and large flat parts curl. Use a brim, a well-prepared bed and an enclosure, and keep drafts off the print.',
     test: (f) => f.ratings.warping >= WARP_AT, title: (f) => `Warps (${f.ratings.warping}/10): brim, enclosure, no drafts` },
-  { id: 'abrasive', Icon: Gem, word: 'Abrasive', legend: 'Filled with fiber or particles that wear brass. Use a hardened-steel or ruby nozzle.',
+  { id: 'abrasive', Icon: Gem, word: 'Abrasive', keywords: 'abrasive hardened nozzle steel ruby fiber filled carbon glass', legend: 'Filled with fiber or particles that wear brass. Use a hardened-steel or ruby nozzle.',
     test: (f) => f.print.hardenedNozzle, title: () => 'Abrasive: needs a hardened nozzle' },
-  { id: 'flex', Icon: Spline, word: 'Flexible', legend: 'Soft and stretchy. Use a direct-drive extruder and print slowly; Bowden setups jam.',
+  { id: 'flex', Icon: Spline, word: 'Flexible', keywords: 'flexible direct drive soft rubber bowden', legend: 'Soft and stretchy. Use a direct-drive extruder and print slowly; Bowden setups jam.',
     test: (f) => f.print.directDrive, title: () => 'Flexible: direct-drive extruder recommended' },
-  { id: 'foam', Icon: Bubbles, word: 'Foams', legend: 'Foams in the nozzle: hotter prints come out lighter and weaker. Lower the flow to match, and expect stringing.',
+  { id: 'foam', Icon: Bubbles, word: 'Foams', keywords: 'foam foaming lightweight aero', legend: 'Foams in the nozzle: hotter prints come out lighter and weaker. Lower the flow to match, and expect stringing.',
     test: (f) => has(f, 'foaming'), title: () => 'Foams: temperature sets density, calibrate flow' },
-  { id: 'bed', Icon: Layers2, word: 'Special bed', legend: 'Won’t stick to standard plates. Use PP tape, a PP or garolite sheet, or the maker’s adhesive.',
+  { id: 'bed', Icon: Layers2, word: 'Special bed', keywords: 'bed adhesion pp tape plate stick special bed', legend: 'Won’t stick to standard plates. Use PP tape, a PP or garolite sheet, or the maker’s adhesive.',
     test: (f) => has(f, 'special-bed'), title: () => 'Needs a special bed surface (PP tape, PP sheet or dedicated glue)' },
-  { id: 'brittle', Icon: Snap, word: 'Brittle strand', legend: 'The filament snaps in tight bends. Feed it from an external spool on a short, gentle path, not through an AMS or a long Bowden tube.',
+  { id: 'brittle', Icon: Snap, word: 'Brittle strand', keywords: 'brittle snap ams bowden breaks strand', legend: 'The filament snaps in tight bends. Feed it from an external spool on a short, gentle path, not through an AMS or a long Bowden tube.',
     test: (f) => has(f, 'brittle'), title: () => 'Brittle strand: external spool, short gentle path' },
-  { id: 'sinter', Icon: Factory, word: 'Sinter after', legend: 'Prints a “green” part that must be debound and sintered in a furnace, usually by a service. It shrinks about 16–20%.',
+  { id: 'sinter', Icon: Factory, word: 'Sinter after', keywords: 'sinter sintering furnace debind metal steel', legend: 'Prints a “green” part that must be debound and sintered in a furnace, usually by a service. It shrinks about 16–20%.',
     test: (f) => has(f, 'sinter'), title: () => 'Must be debound and sintered after printing (shrinks ~16–20%)' },
-  { id: 'esd', feature: true, Icon: Zap, word: 'ESD-safe', legend: 'Static-dissipative: bleeds off charge slowly instead of sparking. Safe around sensitive electronics.',
+  { id: 'esd', feature: true, Icon: Zap, word: 'ESD-safe', keywords: 'esd static antistatic dissipative electronics', legend: 'Static-dissipative: bleeds off charge slowly instead of sparking. Safe around sensitive electronics.',
     test: (f) => has(f, 'esd'), title: () => 'ESD-safe: static-dissipative' },
-  { id: 'conductive', feature: true, Icon: Cable, word: 'Conductive', legend: 'Conducts electricity, with high resistance. Fine for touch sensors and low-current circuits, not for power.',
-    test: (f) => has(f, 'conductive'), title: () => 'Electrically conductive (high resistance)' },
-  { id: 'fr', feature: true, Icon: ShieldCheck, word: 'Flame-retardant', legend: 'Self-extinguishing (UL 94 V-0 class). Check the exact grade’s certificate if you need compliance.',
+  { id: 'conductive', feature: true, Icon: Cable, word: 'Conductive', keywords: 'conductive electric electrical circuit touch sensor', legend: 'Conducts electricity. Carbon-filled plastics have high resistance (touch sensors, low current); sintered metals conduct like solid steel.',
+    test: (f) => has(f, 'conductive'), title: (f) => (f.family === 'metal' ? 'Conductive once sintered, like solid stainless steel' : 'Electrically conductive (high resistance)') },
+  { id: 'fr', feature: true, Icon: ShieldCheck, word: 'Flame-retardant', keywords: 'flame fire retardant v0 v-0 ul94 self extinguishing', legend: 'Self-extinguishing (UL 94 V-0 class). Check the exact grade’s certificate if you need compliance.',
     test: (f) => has(f, 'flame-retardant'), title: () => 'Flame-retardant: self-extinguishing (UL 94 V-0 class)' },
-  { id: 'soluble', feature: true, Icon: GlassWater, word: 'Dissolves', legend: 'Dissolves away after printing: PVA and BVOH in water, HIPS in limonene. Used as removable support.',
+  { id: 'soluble', feature: true, Icon: GlassWater, word: 'Dissolves', keywords: 'soluble dissolve dissolvable water limonene support', legend: 'Dissolves away after printing: PVA and BVOH in water, HIPS in limonene. Used as removable support.',
     test: (f) => has(f, 'soluble'), title: (f) => (f.id === 'hips' ? 'Dissolves in limonene' : 'Dissolves in water') },
-  { id: 'anneal', optional: true, Icon: ThermometerSun, word: 'Can anneal', legend: 'Optional: baking the finished part raises its heat resistance and stiffness.',
+  { id: 'anneal', optional: true, Icon: ThermometerSun, word: 'Can anneal', keywords: 'anneal annealing bake oven', legend: 'Optional: baking the finished part raises its heat resistance and stiffness.',
     test: (f) => f.print.annealing.recommended, title: (f) => `Can be annealed${f.print.annealing.note ? `: ${f.print.annealing.note}` : ''}` },
 ];
 

@@ -299,7 +299,7 @@ export const added: Filament[] = [
   {
     id: 'metal-316l', code: 'FX-125', name: '316L Steel', chemicalName: '~90% 316L stainless steel powder in a polymer binder', family: 'metal', morphology: 'metal-filled',
     aliases: ['Ultrafuse 316L', 'metal', 'stainless steel', 'sinter', 'bound metal'],
-    traits: ['sinter'],
+    traits: ['sinter', 'conductive'],
     summary: 'Prints a fragile “green” part that a debinding-and-sintering service turns into solid stainless steel, about 16–20% smaller. Values shown are for the sintered metal.',
     pros: ['Real stainless steel parts', 'Corrosion-resistant', 'No laser powder-bed needed'], cons: ['Needs a debind and sinter service', 'Parts shrink and can distort', 'Heavy, abrasive spool'],
     bestUseCases: ['Small metal brackets and tools', 'Corrosion-resistant fittings', 'Metal prototypes'], avoidFor: ['Thin walls', 'Large flat parts'],
@@ -311,7 +311,7 @@ export const added: Filament[] = [
   {
     id: 'metal-174ph', code: 'FX-126', name: '17-4 PH Steel', chemicalName: '~90% 17-4 PH stainless steel powder in a polymer binder', family: 'metal', morphology: 'metal-filled',
     aliases: ['Ultrafuse 17-4 PH', 'metal', 'stainless steel', 'sinter', 'bound metal'],
-    traits: ['sinter'],
+    traits: ['sinter', 'conductive'],
     summary: 'A hardenable stainless steel. Like 316L it needs debinding and sintering, but the result is about twice as strong and can be heat-treated harder. Values are for the sintered metal.',
     pros: ['Very strong once sintered', 'Heat-treatable', 'Magnetic'], cons: ['Needs a debind and sinter service', 'Less ductile than 316L', 'Parts shrink'],
     bestUseCases: ['Tooling inserts', 'Strong small brackets', 'Wear parts'], avoidFor: ['Thin walls', 'Large flat parts'],
@@ -323,7 +323,7 @@ export const added: Filament[] = [
 ];
 
 /** Trade names and traits for materials defined before this pass. */
-export const EXTRA: Record<string, Pick<Filament, 'aliases' | 'traits'>> = {
+export const EXTRA: Record<string, Pick<Filament, 'aliases' | 'traits' | 'shore'>> = {
   pla: { aliases: ['PLA Basic', 'standard PLA'] },
   'tough-pla': { aliases: ['PLA+', 'PLA Plus', 'PLA Pro', 'PLA Tough', 'Tough+'] },
   'hs-pla': { aliases: ['PLA HF', 'Hyper PLA', 'high speed PLA', 'rapid PLA'] },
@@ -344,21 +344,30 @@ export const EXTRA: Record<string, Pick<Filament, 'aliases' | 'traits'>> = {
   pps: { traits: ['flame-retardant'] },
   pc: { aliases: ['Polycarbonate', 'PC Blend', 'Lexan'] },
   'pc-pbt': { aliases: ['Xenoy'] },
-  'tpu-95a': { aliases: ['TPU 95A HF', 'Cheetah', 'NinjaTek Cheetah', 'flexible'] },
-  'tpu-85a': { aliases: ['NinjaFlex', 'soft TPU'] },
-  'tpu-64d': { aliases: ['TPU for AMS', 'TPU 68D', 'semi-rigid TPU'] },
+  'tpu-95a': { shore: '95A', aliases: ['TPU 95A HF', 'Cheetah', 'NinjaTek Cheetah', 'flexible'] },
+  'tpu-85a': { shore: '85A', aliases: ['NinjaFlex', 'soft TPU'] },
+  'tpu-64d': { shore: '64–68D', aliases: ['TPU for AMS', 'TPU 68D', 'semi-rigid TPU'] },
   pp: { aliases: ['Polypropylene'], traits: ['special-bed'] },
   'pp-gf': { traits: ['special-bed'] },
   hdpe: { aliases: ['Polyethylene', 'PE'], traits: ['special-bed'] },
-  obc: { traits: ['special-bed'] },
+  obc: { shore: '~80–90A', traits: ['special-bed'] },
   pom: { aliases: ['Delrin', 'acetal'], traits: ['special-bed'] },
   pvdf: { aliases: ['Kynar'], traits: ['flame-retardant'] },
   pmma: { aliases: ['Acrylic', 'Plexiglass'] },
   peek: { aliases: ['Victrex'], traits: ['flame-retardant'] },
   'cf-peek': { aliases: ['PEEK CF', 'carbon PEEK'], traits: ['flame-retardant'] },
   pekk: { traits: ['flame-retardant'] },
+  tpi: { aliases: ['Aurum', 'thermoplastic polyimide'], traits: ['flame-retardant'] },
   'pei-1010': { aliases: ['ULTEM 1010', 'Ultem', 'PEI'], traits: ['flame-retardant'] },
   'pei-9085': { aliases: ['ULTEM 9085', 'Ultem', 'PEI'], traits: ['flame-retardant'] },
   pva: { aliases: ['PVOH', 'water soluble', 'dissolvable'], traits: ['soluble'] },
   bvoh: { aliases: ['water soluble', 'dissolvable'], traits: ['soluble'] },
+  tpe: { shore: '60–90A, varies by brand' },
+  sebs: { shore: '40–70A' },
+  'tpu-60a': { shore: '60A' },
+  'tpu-70a': { shore: '70–75A' },
+  'tpu-90a': { shore: '90A' },
+  'tpu-98a': { shore: '98A' },
+  'tpu-75d': { shore: '75D' },
+  peba: { shore: '40–45D (85–90A)' },
 };

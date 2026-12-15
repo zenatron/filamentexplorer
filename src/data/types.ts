@@ -66,6 +66,8 @@ export interface Filament {
   /** Trade names and other words people search for (PLA+, Ultem, Nylon…). */
   aliases?: string[];
   traits?: Trait[];
+  /** Shore hardness for flexibles, as sold (e.g. '95A', '64D'). */
+  shore?: string;
   summary: string;
   pros: string[];
   cons: string[];

@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { Search, ArrowRight } from 'lucide-react';
 import { filaments } from '../data/filaments';
-import { matches, DEFAULT_FILTERS } from '../lib/filters';
+import { matches, DEFAULT_FILTERS, propSuggestions } from '../lib/filters';
+import { PropPill } from './PropPill';
 
 interface Props {
   value: string;
@@ -11,11 +12,15 @@ interface Props {
   onOpen: (id: string) => void;
   onShowAll: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  /** Apply a property filter suggested by the query (clears the text, shows the Explorer). */
+  onProp: (id: string) => void;
+  /** Property filters already applied, so they aren't suggested again. */
+  activeProps: string[];
 }
 
 const MAX = 7;
 
-export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }: Props) {
+export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef, onProp, activeProps }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -34,7 +39,10 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }
       .map((f, i) => ({ f, r: rank(f), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.f);
   }, [q]);
   const shown = hits.slice(0, MAX);
-  const showList = !live && open && q.length > 0;
+  const props = useMemo(() => propSuggestions(q).filter((i) => !activeProps.includes(i.id)), [q, activeProps]);
+  // Outside the Explorer the list shows materials; in the Explorer it opens only to suggest property filters.
+  const showList = open && q.length > 0 && (!live || props.length > 0);
+  const showMaterials = !live;
   // Last option is "Show all in Explorer".
   const count = shown.length + 1;
 
@@ -59,12 +67,12 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }
         <Search size={15} aria-hidden />
         <input
           ref={inputRef} type="search" placeholder="Search materials or uses" aria-label="Search materials" value={value}
-          role={live ? undefined : 'combobox'} aria-expanded={live ? undefined : showList} aria-controls={live ? undefined : listId}
-          aria-activedescendant={showList ? `${listId}-${active}` : undefined} autoComplete="off"
+          role={live ? undefined : 'combobox'} aria-expanded={live ? undefined : showList} aria-controls={showMaterials ? listId : undefined}
+          aria-activedescendant={showList && showMaterials ? `${listId}-${active}` : undefined} autoComplete="off"
           onChange={(e) => { onChange(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
-            if (!showList) { if (e.key === 'Enter' && !live && q) { e.preventDefault(); setOpen(true); } return; }
+            if (!showList || !showMaterials) { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && !live && q) { e.preventDefault(); setOpen(true); } return; }
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % count); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a - 1 + count) % count); }
             else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
@@ -74,8 +82,17 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }
         <kbd aria-hidden>/</kbd>
       </label>
       {showList && (
-        <ul className="search-pop" id={listId} role="listbox" aria-label="Matching materials">
-          {shown.length === 0 && <li className="search-empty" role="presentation">No material matches “{q}”.</li>}
+        <div className="search-pop">
+        {props.length > 0 && (
+          <div className="search-props" onPointerDown={(e) => e.preventDefault()}>
+            <span className="search-props-label">Filter by property</span>
+            <div className="tags">
+              {props.map((i) => <PropPill key={i.id} id={i.id} size="sm" onClick={() => { onProp(i.id); setOpen(false); inputRef.current?.blur(); }} />)}
+            </div>
+          </div>
+        )}
+        {showMaterials && <ul className="search-list" id={listId} role="listbox" aria-label="Matching materials">
+          {shown.length === 0 && <li className="search-empty" role="presentation">{props.length ? `No material is named “${q}”.` : `No material matches “${q}”.`}</li>}
           {shown.map((f, i) => (
             <li key={f.id} id={`${listId}-${i}`} role="option" aria-selected={i === active} data-family={f.family}
               onPointerEnter={() => setActive(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => choose(i)}>
@@ -87,7 +104,8 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef }
             onPointerEnter={() => setActive(shown.length)} onPointerDown={(e) => e.preventDefault()} onClick={() => choose(shown.length)}>
             {hits.length ? `Show ${hits.length === 1 ? 'it' : `all ${hits.length}`} in Explorer` : 'Search in Explorer'}<ArrowRight size={14} aria-hidden />
           </li>
-        </ul>
+        </ul>}
+        </div>
       )}
     </div>
   );

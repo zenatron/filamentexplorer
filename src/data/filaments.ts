@@ -316,7 +316,7 @@ const base: Filament[] = [
 const FAMILY_ORDER = Object.keys(FAMILIES);
 /** Default order: by family, then catalogue code. */
 export const filaments: Filament[] = [...base, ...more, ...added]
-  .map((f) => (EXTRA[f.id] ? { ...f, aliases: [...(f.aliases ?? []), ...(EXTRA[f.id].aliases ?? [])], traits: [...(f.traits ?? []), ...(EXTRA[f.id].traits ?? [])] } : f))
+  .map((f) => (EXTRA[f.id] ? { ...f, aliases: [...(f.aliases ?? []), ...(EXTRA[f.id].aliases ?? [])], traits: [...(f.traits ?? []), ...(EXTRA[f.id].traits ?? [])], shore: EXTRA[f.id].shore ?? f.shore } : f))
   .map(applySources)
   .sort((a, b) => FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family) || a.code.localeCompare(b.code));
 

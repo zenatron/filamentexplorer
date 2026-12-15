@@ -1,4 +1,8 @@
 import type { Family, Filament } from '../data/types';
+import { PRINT_ICONS } from '../components/PrintIcons';
+
+/** A printing or material property (see PRINT_ICONS): required, or (not) excluded. */
+export interface PropFilter { id: string; not?: boolean }
 
 export interface Filters {
   query: string;
@@ -7,6 +11,7 @@ export interface Filters {
   minHdt: number;
   minUv: number;
   tags: TagId[];
+  props: PropFilter[];
 }
 
 export type TagId = 'outdoor' | 'low-creep' | 'impact' | 'chemical' | 'flexible' | 'low-friction' | 'high-heat' | 'easy' | 'esd' | 'fr' | 'light';
@@ -25,7 +30,7 @@ export const TAGS: { id: TagId; label: string; test: (f: Filament) => boolean }[
   { id: 'light', label: 'Lightweight', test: (f) => f.env.density < 1.05 },
 ];
 
-export const DEFAULT_FILTERS: Filters = { query: '', families: [], maxCost: 1000, minHdt: 0, minUv: 1, tags: [] };
+export const DEFAULT_FILTERS: Filters = { query: '', families: [], maxCost: 1000, minHdt: 0, minUv: 1, tags: [], props: [] };
 
 export function matches(f: Filament, x: Filters): boolean {
   if (x.families.length && !x.families.includes(f.family)) return false;
@@ -33,10 +38,32 @@ export function matches(f: Filament, x: Filters): boolean {
   if (x.minHdt > 0 && (f.thermal.hdt?.[1] ?? -Infinity) < x.minHdt) return false;
   if (f.ratings.uv < x.minUv) return false;
   for (const t of x.tags) if (!TAGS.find((d) => d.id === t)!.test(f)) return false;
+  for (const p of x.props) {
+    const icon = PRINT_ICONS.find((i) => i.id === p.id);
+    if (icon && icon.test(f) === !!p.not) return false;
+  }
   const q = x.query.trim().toLowerCase();
   if (q) {
     const hay = [f.name, f.chemicalName, f.family, f.summary, ...f.bestUseCases, ...(f.aliases ?? [])].join(' ').toLowerCase();
     if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
   }
   return true;
+}
+
+/** Properties whose name or keywords start with a word of the query, for search suggestions. */
+export function propSuggestions(query: string) {
+  const ws = query.trim().toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+  if (!ws.length) return [];
+  return PRINT_ICONS.filter((i) => {
+    const hay = `${i.word} ${i.keywords}`.toLowerCase().split(/[\s-]+/);
+    return ws.every((w) => hay.some((h) => h.startsWith(w)));
+  });
+}
+
+/** Off → required → excluded → off. */
+export function cycleProp(props: PropFilter[], id: string): PropFilter[] {
+  const cur = props.find((p) => p.id === id);
+  if (!cur) return [...props, { id }];
+  if (!cur.not) return props.map((p) => (p.id === id ? { id, not: true } : p));
+  return props.filter((p) => p.id !== id);
 }

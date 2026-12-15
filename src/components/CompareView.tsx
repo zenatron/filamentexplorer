@@ -63,7 +63,7 @@ function Radar({ items, hot, onHover }: { items: Filament[]; hot: string | null;
   );
 }
 
-type RowDef = { label: string; help?: string; axis?: Axis; value: (f: Filament) => number | null; text: (f: Filament) => React.ReactNode; better?: 'high' | 'low' | 'neither' };
+type RowDef = { show?: (items: Filament[]) => boolean; label: string; help?: string; axis?: Axis; value: (f: Filament) => number | null; text: (f: Filament) => React.ReactNode; better?: 'high' | 'low' | 'neither' };
 const A = (k: string, label?: string): RowDef => {
   const a = metric(k);
   return {
@@ -73,7 +73,8 @@ const A = (k: string, label?: string): RowDef => {
   };
 };
 const ROWS: { group: string; rows: RowDef[] }[] = [
-  { group: 'Mechanical', rows: [A('strength', 'Strength (XY)'), A('strengthZ'), A('stiffness'), A('elongation'), A('toughness')] },
+  { group: 'Mechanical', rows: [A('strength', 'Strength (XY)'), A('strengthZ'), A('stiffness'), A('elongation'), A('toughness'),
+    { show: (items) => items.some((f) => f.shore), label: 'Shore hardness', help: 'shore', value: () => null, text: (f) => f.shore ?? '—' }] },
   { group: 'Thermal', rows: [A('heat', 'Heat deflection'), A('maxUse')] },
   { group: 'Practical', rows: [A('cost'), A('density'), A('difficulty')] },
   {
@@ -164,7 +165,7 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
         {ROWS.map((g) => (
           <div key={g.group} role="rowgroup">
             <div className="ct-group" role="row"><span role="cell" className="ct-group-label">{g.group}</span></div>
-            {g.rows.map((r) => {
+            {g.rows.filter((r) => !r.show || r.show(items)).map((r) => {
               const vals = items.map((f) => r.value(f));
               const valid = vals.filter((v): v is number => v !== null);
               const best = r.better && r.better !== 'neither' && valid.length > 1 && new Set(valid).size > 1 ? (r.better === 'high' ? Math.max(...valid) : Math.min(...valid)) : null;

@@ -115,6 +115,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           <Row axis={metric('stiffness')} f={f} note="flexural, log" />
           <Row axis={metric('elongation')} f={f} note="at break, log" />
           <Row axis={metric('toughness')} f={f} note="notched impact, log" />
+          {f.shore && <dl className="ss-kv"><div><dt>Shore hardness<InfoTip k="shore" label="Shore hardness" /></dt><dd>{f.shore}</dd></div></dl>}
         </section>
 
         <section className="ss-sec">
