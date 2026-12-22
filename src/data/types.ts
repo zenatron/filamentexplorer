@@ -25,13 +25,31 @@ export type Trait =
   | 'esd' // static-dissipative
   | 'conductive' // electrically conductive
   | 'flame-retardant' // self-extinguishing, UL 94 V-0 class
-  | 'soluble'; // dissolves away (water or limonene)
+  | 'soluble' // dissolves away (water, alkali or limonene)
+  | 'low-friction' // self-lubricating or PTFE-filled, for sliding parts
+  | 'magnetic' // attracted to magnets, or metal-detectable
+  | 'shielding' // attenuates X-rays, gamma or neutrons
+  | 'thermal'; // conducts heat far better than plain plastic
 
 export type Enclosure = 'open' | 'passive' | 'active';
 export type Moisture = 'low' | 'medium' | 'high' | 'extreme';
 export type Hazard = 'low' | 'moderate' | 'high' | 'extreme';
 
 /** 1–10 editorial judgments. Shown as EDITORIAL in the UI, never as measurements. */
+/** How easy it is to actually buy. 'discontinued' covers retired and one-off spools worth knowing about. */
+export type Availability = 'common' | 'niche' | 'industrial' | 'discontinued';
+
+/** A named product that is this material with a different fill, color or scent. Searchable. */
+export interface Variant {
+  name: string;
+  maker?: string;
+  note?: string;
+  gone?: boolean;
+}
+
+/** Fields nobody publishes for this material. Shown as “No data”, never estimated. */
+export type DataField = Estimable | 'maxUse' | 'cost';
+
 export interface Ratings {
   layerAdhesion: number;
   creep: number;
@@ -75,16 +93,16 @@ export interface Filament {
   avoidFor: string[];
 
   mech: {
-    tensileXY: Range; // MPa
-    tensileZ: Range | null; // MPa
-    flexModulus: Range; // MPa
-    elongation: Range; // %
-    izod: Range | null; // kJ/m², notched Charpy (ISO 179) or Izod (ISO 180); null = no break
+    tensileXY: Range | null; // MPa; null = no data
+    tensileZ: Range | null; // MPa; null = not meaningful, or no data if listed in `missing`
+    flexModulus: Range | null; // MPa; null = no data
+    elongation: Range | null; // %; null = no data
+    izod: Range | null; // kJ/m², notched Charpy (ISO 179) or Izod (ISO 180); null = no break, or no data if listed in `missing`
   };
   thermal: {
-    hdt: Range | null; // °C @ 0.45 MPa; null = not meaningful (elastomers)
-    tg: number; // °C
-    maxUse: number; // °C continuous
+    hdt: Range | null; // °C @ 0.45 MPa; null = not meaningful (elastomers), or no data if listed in `missing`
+    tg: number | null; // °C
+    maxUse: number | null; // °C continuous
   };
   print: {
     nozzle: MinMax;
@@ -96,8 +114,8 @@ export interface Filament {
     annealing: { recommended: boolean; note?: string };
   };
   env: {
-    cost: MinMax; // USD/kg
-    density: number; // g/cm³
+    cost: MinMax | null; // USD/kg
+    density: number | null; // g/cm³
     moisture: Moisture;
     fumes: { level: Hazard; note: string };
   };
@@ -110,6 +128,15 @@ export interface Filament {
   sources?: Sheet[];
   /** Fields no cited sheet reports, so they are still estimates. */
   estimated?: Estimable[];
+  /** Fields with no published value at all. Null in the data, “No data” in the UI. */
+  missing?: DataField[];
+  /** The stiffness value is a tensile modulus, because no cited sheet gives a flexural one. */
+  tensileStiffness?: boolean;
+  variants?: Variant[];
+  /** Defaults to 'common'. */
+  availability?: Availability;
+  /** Material whose handling advice (drying, fumes, ratings) this record starts from. */
+  basedOn?: string;
 }
 
 export const FAMILIES: Record<Family, { label: string; short: string }> = {
@@ -123,5 +150,13 @@ export const FAMILIES: Record<Family, { label: string; short: string }> = {
   specialty: { label: 'Specialty', short: 'SPC' },
   superpolymer: { label: 'High-performance', short: 'HPP' },
   support: { label: 'Supports', short: 'SUP' },
-  metal: { label: 'Sinterable metals', short: 'MTL' },
+  metal: { label: 'Sinterable metals & ceramics', short: 'MTL' },
 };
+
+export const AVAILABILITY: Record<Availability, { label: string; hint: string }> = {
+  common: { label: 'Common', hint: 'Sold by several brands' },
+  niche: { label: 'Niche', hint: 'One or two small makers' },
+  industrial: { label: 'Industrial', hint: 'Sold for high-end printers or labs, at industrial prices' },
+  discontinued: { label: 'Discontinued', hint: 'Retired, one-off or hard to find; kept for reference' },
+};
+export const availabilityOf = (f: Filament): Availability => f.availability ?? 'common';

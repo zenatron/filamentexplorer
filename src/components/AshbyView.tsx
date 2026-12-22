@@ -17,14 +17,15 @@ interface Props {
 }
 
 const PRESETS: { label: string; x: string; y: string }[] = [
+  { label: 'Strength vs ease', x: 'difficulty', y: 'strength' },
   { label: 'Heat vs cost', x: 'cost', y: 'heat' },
   { label: 'Stiffness vs toughness', x: 'toughness', y: 'stiffness' },
-  { label: 'Strength vs ease', x: 'difficulty', y: 'strength' },
   { label: 'Strength vs weight', x: 'density', y: 'strength' },
 ];
 
-interface Prefs { x: string; y: string; logX: boolean | null; logY: boolean | null; mode: 'dots' | 'ranges'; size: string; outlines: boolean; off: Family[] }
-const DEFAULT: Prefs = { x: 'cost', y: 'heat', logX: null, logY: null, mode: 'dots', size: 'none', outlines: false, off: ['metal'] };
+interface Prefs { x: string; y: string; logX: boolean | null; logY: boolean | null; mode: 'dots' | 'ranges'; size: string; outlines: boolean; fams: Family[] }
+/** `fams` empty means every family but sintered metal, whose values would squash everything else into a corner. */
+const DEFAULT: Prefs = { x: 'difficulty', y: 'strength', logX: null, logY: null, mode: 'dots', size: 'none', outlines: false, fams: [] };
 
 function niceTicks(lo: number, hi: number, log: boolean, n: number): number[] {
   if (!log || Math.log10(hi / lo) < 1.1) return scaleLinear().domain([lo, hi]).ticks(n);
@@ -41,8 +42,9 @@ const rangeText = (a: Axis, f: Filament) => {
 };
 
 export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) {
-  const [p, setP] = usePersistent<Prefs>('fx.ashby2', DEFAULT);
+  const [p, setP] = usePersistent<Prefs>('fx.ashby3', DEFAULT);
   const set = (patch: Partial<Prefs>) => setP({ ...p, ...patch });
+  const shown = (fam: Family) => (p.fams.length ? p.fams.includes(fam) : fam !== 'metal');
   const [hover, setHover] = useState<string | null>(null);
   const [hoverFam, setHoverFam] = useState<Family | null>(null);
   const [selected, setSelected] = useState<string | null>(focusId);
@@ -59,7 +61,7 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
     if (wrap.current) ro.observe(wrap.current);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => setZoom(null), [p.x, p.y, p.logX, p.logY, p.off.join(), p.mode]);
+  useEffect(() => setZoom(null), [p.x, p.y, p.logX, p.logY, p.fams.join(), p.mode]);
 
   const X = metric(p.x), Y = metric(p.y);
   const isLogX = p.logX ?? !!X.log, isLogY = p.logY ?? !!Y.log;
@@ -73,7 +75,7 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
     for (const { f } of withData) c.set(f.family, (c.get(f.family) ?? 0) + 1);
     return c;
   }, [withData]);
-  const pts = withData.filter(({ f }) => !p.off.includes(f.family));
+  const pts = withData.filter(({ f }) => shown(f.family));
   const excluded = rows.length - withData.length;
 
   const ext = (A: Axis, log: boolean): [number, number] => {
@@ -237,23 +239,17 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
 
       <div className="legend-chips" role="group" aria-label="Families shown">
         {(Object.keys(FAMILIES) as Family[]).filter((fam) => famCounts.get(fam)).map((fam) => {
-          const on = !p.off.includes(fam);
+          const on = shown(fam);
           return (
-            <button key={fam} className="lchip" data-family={fam} aria-pressed={on}
+            <button key={fam} className="lchip" data-family={fam} data-off={!on || undefined} aria-pressed={p.fams.includes(fam)}
               onMouseEnter={() => on && setHoverFam(fam)} onMouseLeave={() => setHoverFam(null)}
-              onClick={(e) => {
-                const present = [...famCounts.keys()];
-                if (e.shiftKey || e.altKey) {
-                  const solo = present.every((x) => x === fam || p.off.includes(x)) && on;
-                  set({ off: solo ? [] : present.filter((x) => x !== fam) });
-                } else set({ off: on ? [...p.off, fam] : p.off.filter((x) => x !== fam) });
-              }}
-              title="Click to hide or show. Shift- or Option-click to show only this family.">
+              onClick={() => { setHoverFam(null); set({ fams: p.fams.includes(fam) ? p.fams.filter((x) => x !== fam) : [...p.fams, fam] }); }}>
               <span className="fam-band" aria-hidden />{FAMILIES[fam].label}<span className="lchip-n">{famCounts.get(fam)}</span>
             </button>
           );
         })}
-        {p.off.length > 0 && <button className="reset" onClick={() => set({ off: [] })}>Show all</button>}
+        {p.fams.length > 0 ? <button className="reset" onClick={() => set({ fams: [] })}>Clear</button>
+          : famCounts.has('metal') && <button className="reset" onClick={() => set({ fams: [...famCounts.keys()] })}>Include metals</button>}
       </div>
 
       {sel ? (
@@ -278,7 +274,7 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
       ) : (
         <p className="muted small ashby-note sel-card" data-empty>
           Dots are typical values; whiskers span each material’s range. Drag across the chart to zoom; click a dot to pin it.
-          {hiddenLabels > 0 && ` ${hiddenLabels} label${hiddenLabels > 1 ? 's' : ''} hidden to avoid overlap. Zoom in, hover or hide families to read them.`}
+          {hiddenLabels > 0 && ` ${hiddenLabels} label${hiddenLabels > 1 ? 's' : ''} hidden to avoid overlap. Zoom in, hover or pick a family to read them.`}
           {excluded > 0 && ` ${excluded} material${excluded > 1 ? 's' : ''} without data on these axes not shown.`}
         </p>
       )}

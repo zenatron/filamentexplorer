@@ -1,24 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Sun, Moon, Monitor, Rows3, LayoutGrid, X } from 'lucide-react';
+import { Sun, Moon, Monitor, Rows3, LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
 import { SearchBox } from './SearchBox';
 import { filaments, byId } from '../data/filaments';
 import { DEFAULT_PROFILE, constraintsFor, limitsFor, normalizeProfile, type PrinterProfile } from '../lib/profile';
-import { DEFAULT_FILTERS, matches, cycleProp, type Filters } from '../lib/filters';
+import { DEFAULT_FILTERS, activeFilters, matches, cycleProp, type Filters } from '../lib/filters';
+import { useNav, type View } from '../lib/nav';
+import { sortRows, type Sort } from '../lib/sort';
 import { PropPill } from './PropPill';
 import { usePersistent, useCompare, MAX_COMPARE } from '../lib/store';
 import { ProfileBar } from './ProfileBar';
-import { FilterRail } from './FilterRail';
+import { FilterPanel, FilterRail } from './FilterRail';
+import { EmptyState } from './EmptyState';
 import { SpecCard } from './SpecCard';
-import { FieldView, SortControl, sortRows, type Sort } from './FieldView';
+import { FieldView, SortControl } from './FieldView';
 import { SpecSheet } from './SpecSheet';
 import { CompareView } from './CompareView';
 import { AshbyView } from './AshbyView';
 import { MatcherView } from './MatcherView';
 
-type View = 'explorer' | 'ashby' | 'matcher' | 'compare';
 const NAV: [View, string][] = [['explorer', 'Explorer'], ['ashby', 'Ashby chart'], ['matcher', 'Matcher'], ['compare', 'Compare']];
 type Theme = 'system' | 'light' | 'dark';
-const THEME_NEXT: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
+const THEMES: [Theme, string][] = [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']];
 
 export default function App() {
   const [theme, setTheme] = usePersistent<{ mode: Theme }>('fx.theme', { mode: 'system' });
@@ -28,22 +30,14 @@ export default function App() {
     return DEFAULT_PROFILE;
   })());
   const profile = useMemo(() => normalizeProfile(rawProfile), [rawProfile]);
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [layout, setLayout] = usePersistent<{ v: 'field' | 'cards' }>('fx.layout', { v: 'field' });
-  const [sort, setSort] = useState<Sort>({ key: 'heat', dir: -1 });
   const [compare, setCompare] = useCompare();
-  const q = typeof window !== 'undefined' ? new URLSearchParams(location.search) : null;
-  const [view, setViewRaw] = useState<View>(() => (NAV.find(([v]) => v === q?.get('v'))?.[0] ?? 'explorer'));
-  const [openId, setOpenId] = useState<string | null>(() => (q?.get('m') && byId[q.get('m')!] ? q.get('m') : null));
+  const { view, openId, filters, sort, panel, go, closeSheet, openPanel, closePanel } = useNav(compare);
+  const setFilters = (f: Filters) => go({ filters: f });
+  const setSort = (s: Sort) => go({ sort: s });
+  const setOpenId = (id: string) => go({ openId: id });
   const [focusId, setFocusId] = useState<string | null>(null);
-  const setView = (v: View) => { setViewRaw(v); scrollTo(0, 0); };
-
-  useEffect(() => {
-    const url = new URL(location.href);
-    view === 'explorer' ? url.searchParams.delete('v') : url.searchParams.set('v', view);
-    openId ? url.searchParams.set('m', openId) : url.searchParams.delete('m');
-    history.replaceState(null, '', url);
-  }, [view, openId]);
+  const setView = (v: View) => { go({ view: v }); scrollTo(0, 0); };
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -62,10 +56,10 @@ export default function App() {
 
   const rows = useMemo(() => filaments.map((f) => { const limits = limitsFor(f, profile); return { f, limits, blocked: limits.map((l) => l.text) }; }), [profile]);
   const printable = rows.filter((r) => !r.blocked.length).length;
-  const visible = sortRows(
-    rows.filter((r) => matches(r.f, filters) && !(profile.overLimit === 'hide' && r.blocked.length)),
-    sort,
-  );
+  const passing = (x: Filters) => rows.filter((r) => matches(r.f, x) && !(profile.overLimit === 'hide' && r.blocked.length));
+  const shownWith = (x: Filters) => passing(x).length;
+  const visible = sortRows(passing(filters), sort);
+  const filterCount = activeFilters({ ...filters, query: '' }).length;
   // Printable first, then the rest — so dimmed rows never interleave with real options.
   const ordered = [...visible.filter((r) => !r.blocked.length), ...visible.filter((r) => r.blocked.length)];
   const blockedCount = visible.length - visible.filter((r) => !r.blocked.length).length;
@@ -94,11 +88,13 @@ export default function App() {
         <SearchBox value={filters.query} onChange={(query) => setFilters({ ...filters, query })} live={view === 'explorer'}
           onOpen={setOpenId} onShowAll={() => setView('explorer')} inputRef={searchRef}
           activeProps={filters.props.map((p) => p.id)}
-          onProp={(id) => { setFilters({ ...filters, query: '', props: [...filters.props.filter((p) => p.id !== id), { id }] }); setView('explorer'); }} />
-        <button className="icon-btn" onClick={() => setTheme({ mode: THEME_NEXT[theme.mode] })}
-          aria-label={`Appearance: ${theme.mode}. Switch to ${THEME_NEXT[theme.mode]}`} title={`Appearance: ${theme.mode}`}>
-          <ThemeIcon size={16} />
-        </button>
+          onProp={(id) => go({ view: 'explorer', filters: { ...filters, query: '', props: [...filters.props.filter((p) => p.id !== id), { id }] } })} />
+        <label className="icon-btn theme-pick" title="Appearance">
+          <ThemeIcon size={16} aria-hidden />
+          <select aria-label="Appearance" value={theme.mode} onChange={(e) => setTheme({ mode: e.target.value as Theme })}>
+            {THEMES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
       </header>
 
       <ProfileBar profile={profile} onChange={setProfile} printable={printable} total={filaments.length} />
@@ -121,24 +117,23 @@ export default function App() {
               </div>
             )}
             <div className="toolbar-r">
+            <button className="filters-btn" onClick={openPanel} aria-haspopup="dialog"><SlidersHorizontal size={14} aria-hidden />Filters{filterCount > 0 && <span className="nav-count">{filterCount}</span>}</button>
             <SortControl sort={sort} onSort={setSort} layout={layout.v} />
             <div className="seg" role="radiogroup" aria-label="Layout">
-              <button role="radio" aria-checked={layout.v === 'field'} onClick={() => setLayout({ v: 'field' })}><Rows3 size={14} />Ranges</button>
-              <button role="radio" aria-checked={layout.v === 'cards'} onClick={() => setLayout({ v: 'cards' })}><LayoutGrid size={14} />Cards</button>
+              <button role="radio" aria-checked={layout.v === 'field'} aria-label="Ranges" onClick={() => setLayout({ v: 'field' })}><Rows3 size={14} aria-hidden /><span>Ranges</span></button>
+              <button role="radio" aria-checked={layout.v === 'cards'} aria-label="Cards" onClick={() => setLayout({ v: 'cards' })}><LayoutGrid size={14} aria-hidden /><span>Cards</span></button>
             </div>
             </div>
           </div>
           {ordered.length === 0 ? (
-            <div className="empty">
-              <p>Nothing matches.</p>
-              <button className="reset" onClick={() => setFilters(DEFAULT_FILTERS)}>Clear filters</button>
-            </div>
+            <EmptyState filters={filters} count={shownWith} hidden={profile.overLimit === 'hide' ? rows.filter((r) => r.blocked.length > 0 && matches(r.f, filters)).length : 0}
+              onChange={setFilters} onShowBlocked={() => setProfile({ ...profile, overLimit: 'dim' })} />
           ) : layout.v === 'field' ? (
-            <FieldView rows={ordered} sort={sort} onSort={setSort} compare={compare} onCompare={toggleCompare} onOpen={setOpenId} />
+            <FieldView rows={ordered} sort={sort} onSort={setSort} compare={compare} onCompare={toggleCompare} onOpen={setOpenId} query={filters.query} />
           ) : (
             <div className="cards">
               {ordered.map(({ f, blocked, limits }) => (
-                <SpecCard key={f.id} f={f} blocked={blocked} limits={limits} inTray={compare.includes(f.id)} onCompare={() => toggleCompare(f.id)} onOpen={() => setOpenId(f.id)} />
+                <SpecCard key={f.id} f={f} query={filters.query} blocked={blocked} limits={limits} inTray={compare.includes(f.id)} onCompare={() => toggleCompare(f.id)} onOpen={() => setOpenId(f.id)} />
               ))}
             </div>
           )}
@@ -151,8 +146,10 @@ export default function App() {
 
       {open && (
         <SpecSheet f={open} blocked={blockedOf(open)} limits={rows.find((r) => r.f.id === open.id)?.limits ?? []} inTray={compare.includes(open.id)} onCompare={() => toggleCompare(open.id)}
-          onClose={() => setOpenId(null)} onOpen={setOpenId} onPlot={() => { setFocusId(open.id); setOpenId(null); setView('ashby'); }} />
+          onClose={closeSheet} onOpen={setOpenId} onPlot={() => { setFocusId(open.id); go({ openId: null, view: 'ashby' }); scrollTo(0, 0); }} />
       )}
+
+      {panel && <FilterPanel filters={filters} onChange={setFilters} count={visible.length} onClose={closePanel} />}
 
       {compare.length > 0 && view !== 'compare' && (
         <footer className="tray" aria-label="Compare tray">

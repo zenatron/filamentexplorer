@@ -19,6 +19,8 @@ export interface Sheet {
   tensileZ?: V;
   /** Flexural (bending) modulus, MPa. */
   flexModulus?: V;
+  /** Used for stiffness only when no cited sheet gives a flexural modulus; the UI says so. */
+  tensileModulus?: V;
   /** Elongation at break, XY, %. */
   elongation?: V;
   /** Notched impact, kJ/m², XY. Charpy (ISO 179) unless impactTest says Izod. */
@@ -397,7 +399,7 @@ function range(vs: V[]): Range {
 
 /** Replace estimates with values computed from the cited sheets. */
 export function applySources(f: Filament): Filament {
-  const sheets = SOURCES[f.id];
+  const sheets = SOURCES[f.id] ?? f.sources;
   if (!sheets?.length) return { ...f, estimated: [] };
   const pick = <K extends keyof Sheet>(k: K) => sheets.map((s) => s[k]).filter((x): x is NonNullable<Sheet[K]> => x != null);
   const estimated: Estimable[] = [];
@@ -407,7 +409,12 @@ export function applySources(f: Filament): Filament {
     if (vs.length) mech[k] = range(vs) as never;
     else if (mech[k]) estimated.push(k);
   };
+  let tensileStiffness = false;
   num('tensileXY'); num('tensileZ'); num('flexModulus'); num('elongation');
+  if (!pick('flexModulus').length && !mech.flexModulus) {
+    const tm = pick('tensileModulus') as V[];
+    if (tm.length) { mech.flexModulus = range(tm); tensileStiffness = true; }
+  }
   const imp = pick('impact') as V[];
   if (imp.length) mech.izod = range(imp);
   else if (mech.izod) estimated.push('izod');
@@ -418,14 +425,14 @@ export function applySources(f: Filament): Filament {
   else if (thermal.hdt) estimated.push('hdt');
   const tgs = pick('tg') as number[];
   if (tgs.length) thermal.tg = sig(median(tgs));
-  else estimated.push('tg');
+  else if (thermal.tg != null) estimated.push('tg');
   // Continuous use stays editorial, but never above what the cited HDT supports.
-  if (thermal.hdt && thermal.maxUse > thermal.hdt[0]) thermal.maxUse = Math.floor(thermal.hdt[0] / 5) * 5;
+  if (thermal.hdt && thermal.maxUse != null && thermal.maxUse > thermal.hdt[0]) thermal.maxUse = Math.floor(thermal.hdt[0] / 5) * 5;
 
   const env = { ...f.env };
   const dens = pick('density') as number[];
   if (dens.length) env.density = Math.round(median(dens) * 100) / 100;
-  else estimated.push('density');
+  else if (env.density != null) estimated.push('density');
 
   const print = { ...f.print };
   const noz = pick('nozzle') as MinMax[];
@@ -438,5 +445,5 @@ export function applySources(f: Filament): Filament {
     print.drying = { temp: d[0], hours: d[1] };
   }
 
-  return { ...f, mech, thermal, env, print, sources: sheets, estimated, dataStatus: 'sourced' };
+  return { ...f, mech, thermal, env, print, sources: sheets, estimated, tensileStiffness, dataStatus: 'sourced' };
 }

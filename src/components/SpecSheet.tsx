@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useModal } from '../lib/modal';
 import { X, Check, Plus, Minus, Link2, ScatterChart, ArrowUpRight, ThermometerSun, Sparkles, Droplet, Paintbrush, TriangleAlert } from 'lucide-react';
-import { FAMILIES, type Filament, type Range } from '../data/types';
+import { AVAILABILITY, availabilityOf, FAMILIES, type Filament, type Range } from '../data/types';
 import { byId } from '../data/filaments';
-import { metric, fmt, type Axis } from '../lib/scales';
+import { metric, fmt, nullText, type Axis } from '../lib/scales';
 import { Band } from './Band';
 import { InfoTip } from './InfoTip';
 import { ToxicMark, fmtRange } from './SpecCard';
@@ -37,14 +38,16 @@ function Est({ f, k }: { f: Filament; k: Estimable }) {
   return f.estimated?.includes(k) ? <span className="est" title="No cited datasheet reports this; estimated">est.</span> : null;
 }
 
+const NoData = () => <span className="muted">No data</span>;
+
 function Row({ axis, f, note }: { axis: Axis; f: Filament; note?: string }) {
   const r = axis.get(f) as Range | null;
   const ek = EST_KEY[axis.key];
   return (
     <div className="ss-row" data-family={f.family}>
       <div className="ss-label"><span className="ss-label-top">{axis.label}<InfoTip k={axis.key} label={axis.label} />{ek && <Est f={f} k={ek} />}</span>{note && <small>{note}</small>}</div>
-      <div className="ss-band"><Band axis={axis} f={f} /></div>
-      <div className="ss-range">{r ? <>{r[0] !== r[2] ? `${fmt(axis, r[0])}–${fmt(axis, r[2])}` : fmt(axis, r[0])} <span>{axis.unit}</span></> : <span>{axis.nullLabel ?? 'n/a'}</span>}</div>
+      <div className="ss-band"><Band axis={axis} f={f} showValue={!!r} /></div>
+      <div className="ss-range">{r ? <>{r[0] !== r[2] ? `${fmt(axis, r[0])}–${fmt(axis, r[2])}` : fmt(axis, r[0])} <span>{axis.unit}</span></> : <span>{nullText(axis, f)}</span>}</div>
     </div>
   );
 }
@@ -61,18 +64,28 @@ function Rating({ label, v, k }: { label: string; v: number; k?: string }) {
 
 export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOpen, onPlot }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, onClose);
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
     ref.current?.scrollTo(0, 0);
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
+    setCopied(null);
   }, [f.id]);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
 
+  const avail = availabilityOf(f);
+  const base = f.basedOn ? byId[f.basedOn] : null;
   const fumes = f.env.fumes.level;
   const toxic = fumes === 'high' || fumes === 'extreme';
   const post = postFor(f);
-  const copy = () => navigator.clipboard?.writeText(location.href);
+  // Just this material: whoever opens it doesn't need your filters.
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?m=${f.id}`); setCopied('yes'); } catch { setCopied('no'); }
+  };
 
   return (
     <>
@@ -84,7 +97,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
         </div>
 
         <header className="ss-head">
-          <p className="ss-family"><span className="fam-band" aria-hidden />{FAMILIES[f.family].label} · {f.morphology}</p>
+          <p className="ss-family"><span className="fam-band" aria-hidden />{FAMILIES[f.family].label} · {f.morphology}{avail !== 'common' && <span className="avail-tag" title={AVAILABILITY[avail].hint}>{AVAILABILITY[avail].label}</span>}</p>
           <h2>{f.name}</h2>
           <p className="ss-chem">{f.chemicalName}</p>
           <p className="ss-summary"><Rich>{f.summary}</Rich></p>
@@ -94,7 +107,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
               {inTray ? <Check size={15} /> : <Plus size={15} />}{inTray ? 'In compare' : 'Add to compare'}
             </button>
             <button className="btn ghost" onClick={onPlot}><ScatterChart size={15} />Show on chart</button>
-            <button className="btn ghost" onClick={copy}><Link2 size={15} />Copy link</button>
+            <button className="btn ghost" onClick={copy}>{copied === 'yes' ? <Check size={15} /> : <Link2 size={15} />}<span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'no' ? 'Couldn’t copy' : 'Copy link'}</span></button>
           </div>
         </header>
 
@@ -108,11 +121,22 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           </section>
         )}
 
+        {!!f.variants?.length && (
+          <section className="ss-sec" aria-labelledby="ss-var-h">
+            <h3 id="ss-var-h">Also sold as</h3>
+            <ul className="ss-variants">
+              {f.variants.map((x) => (
+                <li key={x.name}><b>{x.name}</b>{x.maker && <span>{x.maker}</span>}{x.gone && <span className="avail-tag">Discontinued</span>}{x.note && <small>{x.note}</small>}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="ss-sec">
           <h3>Mechanical</h3>
           <Row axis={metric('strength')} f={f} note="XY · ISO 527" />
           <Row axis={metric('strengthZ')} f={f} note="across layers" />
-          <Row axis={metric('stiffness')} f={f} note="flexural, log" />
+          <Row axis={metric('stiffness')} f={f} note={f.tensileStiffness ? 'tensile modulus, log' : 'flexural, log'} />
           <Row axis={metric('elongation')} f={f} note="at break, log" />
           <Row axis={metric('toughness')} f={f} note="notched impact, log" />
           {f.shore && <dl className="ss-kv"><div><dt>Shore hardness<InfoTip k="shore" label="Shore hardness" /></dt><dd>{f.shore}</dd></div></dl>}
@@ -122,8 +146,8 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           <h3>Thermal</h3>
           <Row axis={metric('heat')} f={f} note="HDT @ 0.45 MPa" />
           <dl className="ss-kv">
-            <div><dt>Glass transition (T<sub>g</sub>)<InfoTip k="tg" label="Glass transition" /><Est f={f} k="tg" /></dt><dd>{f.family === 'metal' ? 'n/a (metal)' : `${f.thermal.tg} °C`}</dd></div>
-            <div><dt>Max continuous use<InfoTip k="maxUse" label="Max continuous use" /></dt><dd>{f.thermal.maxUse} °C</dd></div>
+            <div><dt>Glass transition (T<sub>g</sub>)<InfoTip k="tg" label="Glass transition" /><Est f={f} k="tg" /></dt><dd>{f.thermal.tg == null ? <NoData /> : f.family === 'metal' ? 'n/a (metal)' : `${f.thermal.tg} °C`}</dd></div>
+            <div><dt>Max continuous use<InfoTip k="maxUse" label="Max continuous use" /></dt><dd>{f.thermal.maxUse == null ? <NoData /> : `${f.thermal.maxUse} °C`}</dd></div>
           </dl>
         </section>
 
@@ -139,6 +163,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
             <div><dt>Drying<InfoTip k="drying" label="Drying" /></dt><dd data-flag={limits.some((l) => l.kind === 'dryer') || undefined}>{f.print.drying.temp} °C for {f.print.drying.hours} h <small>· {f.env.moisture} moisture uptake</small></dd></div>
             {fumes !== 'low' && <div className="ss-kv-wide"><dt>Fumes</dt><dd>{f.env.fumes.note}</dd></div>}
           </dl>
+          {base && <p className="ss-src-lead">Handling advice and ratings start from <button className="text-link" onClick={() => onOpen(base.id)}>{base.name}</button>, the closest common material. Check them against your spool.</p>}
         </section>
 
         {post.length > 0 && (
@@ -168,8 +193,8 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
         <section className="ss-sec">
           <h3>Practical</h3>
           <dl className="ss-kv">
-            <div><dt>Cost<InfoTip k="cost" label="Cost" /></dt><dd>${fmtRange(...f.env.cost)} / kg</dd></div>
-            <div><dt>Density<InfoTip k="density" label="Density" /><Est f={f} k="density" /></dt><dd>{f.env.density.toFixed(2)} g/cm³</dd></div>
+            <div><dt>Cost<InfoTip k="cost" label="Cost" /></dt><dd>{f.env.cost ? `$${fmtRange(...f.env.cost)} / kg` : <NoData />}</dd></div>
+            <div><dt>Density<InfoTip k="density" label="Density" /><Est f={f} k="density" /></dt><dd>{f.env.density == null ? <NoData /> : `${f.env.density.toFixed(2)} g/cm³`}</dd></div>
           </dl>
           <div className="ss-ratings">
             <p className="ss-editorial">Ratings out of 10. These are editorial judgments, not measurements.</p>
@@ -214,7 +239,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           <h3 id="ss-src-h">Sources</h3>
           {f.sources?.length ? (
             <>
-              <p className="ss-src-lead">Ranges span these manufacturer datasheets, printed specimens unless noted. Values marked <span className="est">est.</span> are not in any of them. Ratings are editorial.</p>
+              <p className="ss-src-lead">Ranges span these published sheets{f.missing ? '. Anything they leave out is marked No data rather than estimated.' : ', printed specimens unless noted.'} {!!f.estimated?.length && <>Values marked <span className="est">est.</span> are not in any of them. </>}Ratings are editorial.</p>
               <ul className="ss-src-list">
                 {f.sources.map((s) => (
                   <li key={s.url + s.product}>
@@ -225,7 +250,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
               </ul>
             </>
           ) : (
-            <p className="ss-src-lead">Not yet checked against a manufacturer datasheet. These are representative values for the material class; treat them as estimates.</p>
+            f.missing ? <p className="ss-src-lead">No published datasheet was found, so no measurements are shown. Temperatures are typical for the base plastic.</p> : <p className="ss-src-lead">Not yet checked against a manufacturer datasheet. These are representative values for the material class; treat them as estimates.</p>
           )}
         </section>
 

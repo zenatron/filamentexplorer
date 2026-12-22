@@ -1,4 +1,4 @@
-import { Wind, Droplets, Flame, Box, Gem, Spline, ThermometerSun, Bubbles, Layers2, Factory, Zap, Cable, ShieldCheck, GlassWater, createLucideIcon, type LucideIcon } from 'lucide-react';
+import { Wind, Droplets, Flame, Box, Gem, Spline, ThermometerSun, Bubbles, Layers2, Factory, Zap, Cable, ShieldCheck, GlassWater, Magnet, Radiation, Heater, Cog, createLucideIcon, type LucideIcon } from 'lucide-react';
 import type { Trait } from '../data/types';
 
 /** A part whose ends curl up off the bed. Lucide has no warping glyph. */
@@ -87,7 +87,15 @@ export const PRINT_ICONS: PrintIcon[] = [
   { id: 'fr', feature: true, Icon: ShieldCheck, word: 'Flame-retardant', keywords: 'flame fire retardant v0 v-0 ul94 self extinguishing', legend: 'Self-extinguishing (UL 94 V-0 class). Check the exact grade’s certificate if you need compliance.',
     test: (f) => has(f, 'flame-retardant'), title: () => 'Flame-retardant: self-extinguishing (UL 94 V-0 class)' },
   { id: 'soluble', feature: true, Icon: GlassWater, word: 'Dissolves', keywords: 'soluble dissolve dissolvable water limonene support', legend: 'Dissolves away after printing: PVA and BVOH in water, HIPS in limonene. Used as removable support.',
-    test: (f) => has(f, 'soluble'), title: (f) => (f.id === 'hips' ? 'Dissolves in limonene' : 'Dissolves in water') },
+    test: (f) => has(f, 'soluble'), title: (f) => (f.id === 'hips' ? 'Dissolves in limonene' : f.id === 'alkali-support' ? 'Dissolves in a warm caustic bath' : f.family === 'support' ? 'Dissolves in water' : 'Part of it dissolves in water') },
+  { id: 'slide', feature: true, Icon: Cog, word: 'Self-lubricating', keywords: 'low friction slippery self lubricating bearing bushing gear wear tribo ptfe teflon', legend: 'Made for sliding parts such as bushings, gears and slides. Runs without oil and wears slowly.',
+    test: (f) => has(f, 'low-friction'), title: () => 'Self-lubricating or wear-resistant: for bushings, gears and slides' },
+  { id: 'thermal', feature: true, Icon: Heater, word: 'Conducts heat', keywords: 'thermally conductive heat sink heatsink cooling', legend: 'Moves heat far better than ordinary plastic, mostly along the print lines. Still well below metal.',
+    test: (f) => has(f, 'thermal'), title: () => 'Thermally conductive' },
+  { id: 'magnetic', feature: true, Icon: Magnet, word: 'Magnetic', keywords: 'magnetic magnet iron ferrite metal detectable detector', legend: 'Attracted to magnets, or picked up by metal detectors. It is not a magnet itself.',
+    test: (f) => has(f, 'magnetic'), title: () => 'Attracted to magnets or metal-detectable' },
+  { id: 'shield', feature: true, Icon: Radiation, word: 'Blocks radiation', keywords: 'radiation shielding x-ray xray gamma neutron tungsten lead', legend: 'Attenuates X-rays, gamma rays or neutrons. How much depends on thickness and filler, so measure before relying on it.',
+    test: (f) => has(f, 'shielding'), title: () => 'Attenuates X-rays, gamma or neutrons' },
   { id: 'anneal', optional: true, Icon: ThermometerSun, word: 'Can anneal', keywords: 'anneal annealing bake oven', legend: 'Optional: baking the finished part raises its heat resistance and stiffness.',
     test: (f) => f.print.annealing.recommended, title: (f) => `Can be annealed${f.print.annealing.note ? `: ${f.print.annealing.note}` : ''}` },
 ];

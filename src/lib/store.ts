@@ -20,7 +20,7 @@ export function usePersistent<T>(key: string, initial: T): [T, (v: T | ((p: T) =
 /** Most materials the compare view holds at once. */
 export const MAX_COMPARE = 6;
 
-/** Compare list lives in the URL (?c=asa,pc) so links are shareable; falls back to localStorage. */
+/** Compare list, read from the URL (?c=asa,pc) or localStorage. useNav writes it back to the URL. */
 export function useCompare(): [string[], (fn: (p: string[]) => string[]) => void] {
   const [ids, setIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -29,10 +29,6 @@ export function useCompare(): [string[], (fn: (p: string[]) => string[]) => void
     try { return JSON.parse(localStorage.getItem('fx.compare') || '[]'); } catch { return []; }
   });
   useEffect(() => {
-    const url = new URL(location.href);
-    if (ids.length) url.searchParams.set('c', ids.join(','));
-    else url.searchParams.delete('c');
-    history.replaceState(null, '', url);
     localStorage.setItem('fx.compare', JSON.stringify(ids));
   }, [ids]);
   return [ids, (fn) => setIds((p) => fn(p).slice(0, MAX_COMPARE))];

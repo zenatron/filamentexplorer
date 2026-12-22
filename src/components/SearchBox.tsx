@@ -1,3 +1,4 @@
+import { matchedVariant } from '../lib/filters';
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { Search, ArrowRight } from 'lucide-react';
 import { filaments } from '../data/filaments';
@@ -33,7 +34,7 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef, 
     const rank = (f: (typeof filaments)[number]) => {
       const n = f.name.toLowerCase(), c = f.code.toLowerCase(), ch = f.chemicalName.toLowerCase();
       const al = (f.aliases ?? []).map((a) => a.toLowerCase());
-      return n.startsWith(ql) || al.includes(ql) ? 0 : n.includes(ql) || c.includes(ql) || al.some((a) => a.includes(ql)) ? 1 : ch.includes(ql) ? 2 : 3;
+      return n.startsWith(ql) || al.includes(ql) ? 0 : n.includes(ql) || c.includes(ql) || al.some((a) => a.includes(ql)) || matchedVariant(f, q) ? 1 : ch.includes(ql) ? 2 : 3;
     };
     return filaments.filter((f) => matches(f, { ...DEFAULT_FILTERS, query: q }))
       .map((f, i) => ({ f, r: rank(f), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.f);
@@ -97,7 +98,7 @@ export function SearchBox({ value, onChange, live, onOpen, onShowAll, inputRef, 
             <li key={f.id} id={`${listId}-${i}`} role="option" aria-selected={i === active} data-family={f.family}
               onPointerEnter={() => setActive(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => choose(i)}>
               <span className="fam-band" aria-hidden />
-              <span className="search-name"><b>{f.name}</b><small>{f.chemicalName}</small></span>
+              <span className="search-name"><b>{f.name}</b><small>{(() => { const h = matchedVariant(f, q); return h ? `Sold as ${h.name}` : f.chemicalName; })()}</small></span>
             </li>
           ))}
           <li id={`${listId}-${shown.length}`} role="option" aria-selected={active === shown.length} className="search-all"

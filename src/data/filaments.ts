@@ -1,6 +1,7 @@
 import type { Filament } from './types';
 import { more } from './filaments-more';
 import { applySources } from './sources';
+import { EXTRA_VARIANTS, exotics, expand, findMissing } from './exotics';
 import { added, EXTRA } from './filaments-new';
 import { FAMILIES } from './types';
 
@@ -314,10 +315,23 @@ const base: Filament[] = [
 ];
 
 const FAMILY_ORDER = Object.keys(FAMILIES);
+const INDUSTRIAL = new Set(['superpolymer', 'metal']);
+const catalogue: Filament[] = [...base, ...more, ...added]
+  .map((f) => {
+    const e = EXTRA[f.id];
+    return {
+      ...f,
+      aliases: [...(f.aliases ?? []), ...(e?.aliases ?? [])], traits: [...(f.traits ?? []), ...(e?.traits ?? [])], shore: e?.shore ?? f.shore,
+      variants: EXTRA_VARIANTS[f.id], availability: f.availability ?? (INDUSTRIAL.has(f.family) ? 'industrial' as const : undefined),
+    };
+  });
+const bases = Object.fromEntries(catalogue.map((f) => [f.id, f]));
+
 /** Default order: by family, then catalogue code. */
-export const filaments: Filament[] = [...base, ...more, ...added]
-  .map((f) => (EXTRA[f.id] ? { ...f, aliases: [...(f.aliases ?? []), ...(EXTRA[f.id].aliases ?? [])], traits: [...(f.traits ?? []), ...(EXTRA[f.id].traits ?? [])], shore: EXTRA[f.id].shore ?? f.shore } : f))
-  .map(applySources)
+export const filaments: Filament[] = [
+  ...catalogue.map(applySources),
+  ...exotics.map((x, i) => { const f = applySources(expand(x, i, bases)); return { ...f, missing: findMissing(f, x) }; }),
+]
   .sort((a, b) => FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family) || a.code.localeCompare(b.code));
 
 export const byId = Object.fromEntries(filaments.map((f) => [f.id, f])) as Record<string, Filament>;

@@ -1,6 +1,8 @@
 import { Check, Plus, ArrowDown, ArrowUp } from 'lucide-react';
-import { FAMILIES, type Filament } from '../data/types';
-import { AXES, AXIS_NOTES, fmt, sortValue } from '../lib/scales';
+import { availabilityOf, FAMILIES, type Filament } from '../data/types';
+import { matchedVariant } from '../lib/filters';
+import { AXES, AXIS_NOTES, fmt } from '../lib/scales';
+import { SORT_KEYS, type Sort } from '../lib/sort';
 import { fmtRange, Hazards } from './SpecCard';
 import { Fragment } from 'react';
 import { Band } from './Band';
@@ -8,7 +10,6 @@ import { limitSummary, type Limit } from '../lib/profile';
 import { TriangleAlert } from 'lucide-react';
 import { InfoTip } from './InfoTip';
 
-export type Sort = { key: string; dir: 1 | -1 };
 interface Props {
   rows: { f: Filament; blocked: string[]; limits?: Limit[] }[];
   sort: Sort;
@@ -16,19 +17,7 @@ interface Props {
   compare: string[];
   onCompare: (id: string) => void;
   onOpen: (id: string) => void;
-}
-
-export function sortRows<T extends { f: Filament }>(rows: T[], sort: Sort): T[] {
-  if (sort.key === 'name') return [...rows].sort((a, b) => a.f.name.localeCompare(b.f.name) * sort.dir);
-  if (sort.key === 'print') return [...rows].sort((a, b) => (a.f.ratings.difficulty - b.f.ratings.difficulty) * sort.dir);
-  const axis = AXES.find((a) => a.key === sort.key);
-  if (!axis) return rows;
-  return [...rows].sort((a, b) => {
-    const va = sortValue(axis, a.f), vb = sortValue(axis, b.f);
-    if (va === vb) return 0;
-    if (!isFinite(va) && !isFinite(vb)) return 0;
-    return (va > vb ? 1 : -1) * sort.dir;
-  });
+  query?: string;
 }
 
 function SortHead({ id, label, sort, onSort, children, defaultDir = -1, info }: { id: string; label: string; sort: Sort; onSort: (s: Sort) => void; children?: React.ReactNode; defaultDir?: 1 | -1; info?: string }) {
@@ -47,7 +36,7 @@ function SortHead({ id, label, sort, onSort, children, defaultDir = -1, info }: 
   );
 }
 
-export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen }: Props) {
+export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen, query = '' }: Props) {
   return (
     <div className="field" role="table" aria-label="Materials">
       <div className="field-head" role="row">
@@ -66,6 +55,8 @@ export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen }: Pr
       </div>
       {rows.map(({ f, blocked, limits = [] }, i) => {
         const inTray = compare.includes(f.id);
+        const hit = matchedVariant(f, query);
+        const gone = availabilityOf(f) === 'discontinued' ? 'Discontinued · ' : '';
         const firstBlocked = blocked.length > 0 && (i === 0 || rows[i - 1].blocked.length === 0);
         return (
           <Fragment key={f.id}>
@@ -75,7 +66,9 @@ export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen }: Pr
               <span className="fam-band" aria-hidden title={FAMILIES[f.family].label} />
               <button className="fc-name-text" onClick={() => onOpen(f.id)} aria-label={`${f.name}, ${f.chemicalName}, ${FAMILIES[f.family].label}${blocked.length ? `. ${blocked.join(', ')}` : ''}. Open datasheet`}>
                 <b>{f.name}{blocked.length > 0 && <span className="fc-warn-ico" title={blocked.join('\n')}><TriangleAlert size={13} aria-hidden /></span>}</b>
-                <span className="fc-sub" data-full={f.chemicalName}><span className="fc-full">{f.chemicalName}</span></span>
+                {hit
+                  ? <span className="fc-sub fc-hit" data-full={`${gone}Sold as ${hit.name}`}><span className="fc-full">{gone}Sold as {hit.name}</span></span>
+                  : <span className="fc-sub" data-full={gone + f.chemicalName}><span className="fc-full">{gone}{f.chemicalName}</span></span>}
               </button>
             </div>
             {AXES.map((a) => (
@@ -103,12 +96,6 @@ export function FieldView({ rows, sort, onSort, compare, onCompare, onOpen }: Pr
     </div>
   );
 }
-
-const SORT_KEYS: { id: string; label: string; defaultDir: 1 | -1 }[] = [
-  { id: 'name', label: 'Name', defaultDir: 1 },
-  ...AXES.map((a) => ({ id: a.key, label: a.label, defaultDir: (a.better === 'low' ? 1 : -1) as 1 | -1 })),
-  { id: 'print', label: 'Print difficulty', defaultDir: 1 },
-];
 
 /** Sort picker for layouts without clickable column heads (cards, and the stacked table on narrow screens). */
 export function SortControl({ sort, onSort, layout }: { sort: Sort; onSort: (s: Sort) => void; layout: 'field' | 'cards' }) {

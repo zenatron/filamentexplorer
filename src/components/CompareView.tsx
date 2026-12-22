@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { MAX_COMPARE } from '../lib/store';
 import { FAMILIES, type Filament } from '../data/types';
 import { byId } from '../data/filaments';
-import { metric, position, fmt, type Axis } from '../lib/scales';
+import { metric, position, fmt, isMissing, nullText, type Axis } from '../lib/scales';
 import { Band } from './Band';
 import { fmtRange, ToxicMark } from './SpecCard';
 import { MaterialPicker } from './MaterialPicker';
@@ -12,16 +12,22 @@ import { InfoTip } from './InfoTip';
 const DASH = ['', '7 4', '2 3', '9 3 2 3', '14 3 2 3 2 3', '1 4'];
 const SLOT = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+/** Radar axes with no published value for a material; they plot at the center, so say so. */
+export function radarGaps(f: Filament): string[] {
+  const g = (['strength', 'stiffness', 'toughness', 'cost'] as const).filter((k) => isMissing(metric(k), f)).map((k) => (k === 'cost' ? 'value' : k));
+  return !f.thermal.hdt && f.thermal.maxUse == null ? [...g, 'heat'] : g;
+}
+
 /** Normalised 0–1 scores for the radar. Heat falls back to max use temp for elastomers (no HDT). */
 export function radarScores(f: Filament) {
-  const pos = (k: string) => { const a = metric(k); const r = a.get(f); return r ? position(a, r[1]) : a.nullAs === 'max' ? 1 : 0; };
+  const pos = (k: string) => { const a = metric(k); const r = a.get(f); return r ? position(a, r[1]) : a.nullAs === 'max' && !isMissing(a, f) ? 1 : 0; };
   return {
     Strength: pos('strength'),
     Stiffness: pos('stiffness'),
     Toughness: pos('toughness'),
-    Heat: f.thermal.hdt ? pos('heat') : position(metric('maxUse'), f.thermal.maxUse) * 0.8,
+    Heat: f.thermal.hdt ? pos('heat') : f.thermal.maxUse != null ? position(metric('maxUse'), f.thermal.maxUse) * 0.8 : 0,
     'Ease': (10 - f.ratings.difficulty) / 9,
-    Value: 1 - pos('cost'),
+    Value: f.env.cost ? 1 - pos('cost') : 0,
   };
 }
 
@@ -68,8 +74,8 @@ const A = (k: string, label?: string): RowDef => {
   const a = metric(k);
   return {
     label: label ?? a.label, help: k, axis: a, better: a.better,
-    value: (f) => { const r = a.get(f); return r ? r[1] : a.nullAs === 'max' ? Infinity : null; },
-    text: (f) => { const r = a.get(f); return r ? <>{fmt(a, r[1])} <small>{a.unit}</small></> : a.nullLabel; },
+    value: (f) => { const r = a.get(f); return r ? r[1] : a.nullAs === 'max' && !isMissing(a, f) ? Infinity : null; },
+    text: (f) => { const r = a.get(f); return r ? <>{fmt(a, r[1])} <small>{a.unit}</small></> : <span className="muted">{nullText(a, f)}</span>; },
   };
 };
 const ROWS: { group: string; rows: RowDef[] }[] = [
@@ -147,6 +153,9 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
           </ul>
           {picker}
           <p className="muted small">Radar scores are each property’s position on the shared scale (log where noted). Ease = 10 − difficulty. Value = cheaper is further out.</p>
+          {items.some((f) => radarGaps(f).length > 0) && (
+            <p className="radar-gaps">{items.filter((f) => radarGaps(f).length).map((f) => `${f.name}: no data for ${radarGaps(f).join(', ')}`).join('. ')}. These sit at the center because nothing is published, not because they score zero.</p>
+          )}
         </div>
         <Radar items={items} hot={hot} onHover={setHover} />
       </div>
