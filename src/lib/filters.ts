@@ -31,9 +31,6 @@ export const TAGS: { id: TagId; label: string; test: (f: Filament) => boolean }[
   { id: 'light', label: 'Lightweight', test: (f) => f.env.density != null && f.env.density < 1.05 },
 ];
 
-/** Properties people look for as needs. The rail lists them there instead of under Printing & properties. */
-export const NEED_PROPS = ['flex', 'esd', 'fr'];
-
 export const DEFAULT_FILTERS: Filters = { query: '', families: [], maxCost: ANY_COST, minHdt: 0, minUv: 1, tags: [], props: [], availability: [] };
 
 const hayCache = new Map<string, string>();

@@ -18,8 +18,8 @@ Reviewed with 205 materials, then fixed. Checked by script on the production bui
 | Copy link gave no feedback | It says “Copied”, and copies a clean link to that material |
 | “Nothing matches” was a dead end | It offers to drop the filter that is in the way, with result counts |
 | About 1,050 labels were under 12 px | 12 px is the minimum, except the “?” inside help buttons |
-| The filter rail was about 1,600 px tall | About 1,000 px, with “Printing & properties” collapsed until needed |
-| Flexible, ESD-safe and Flame-retardant were listed twice | Listed once, under “Needs to be” |
+| “Printing & properties” made the filter rail long | It can be collapsed, and stays that way. It starts open, because hiding it made those filters hard to find |
+| Flexible, ESD-safe and Flame-retardant were listed twice | Listed once, under “Printing & properties”, where they can be required or excluded |
 | “No data” appeared twice per row in the sheet | Shown once |
 | The theme button cycled through hidden states | It opens a menu: Match system, Light, Dark |
 

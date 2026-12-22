@@ -146,7 +146,7 @@ select.word { padding-right: 1px; }
 .tag:hover { border-color: var(--ink-3); color: var(--ink); }
 .tag[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .limit { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; color: var(--ink-3); font-size: 13px; }
-.limit select { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 550; }
+.limit select { height: 34px; padding: 0 36px 0 10px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 550; }
 .reset { align-self: flex-start; height: 28px; padding: 0 10px; margin-left: -10px; border-radius: 6px; color: var(--ink-2); font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
 .reset:hover { background: var(--surface-2); }
 
@@ -156,7 +156,7 @@ select.word { padding-right: 1px; }
 .toolbar-r { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .sort-ctl { display: flex; align-items: center; gap: 4px; }
 .sort-ctl label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
-.sort-ctl select { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 580; }
+.sort-ctl select { height: 32px; padding: 0 34px 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 580; }
 .sort-dir { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--ink-2); background: var(--surface); }
 .sort-dir:hover { border-color: var(--ink); color: var(--ink); }
 /* The table has its own clickable column heads until they collapse (see @container main 700px). */
@@ -168,7 +168,7 @@ select.word { padding-right: 1px; }
   .toolbar .seg button { padding: 0 9px; }
   .sort-ctl { flex: 1; min-width: 0; }
   .sort-ctl label { flex: 1; min-width: 0; }
-  .sort-ctl select { width: 100%; min-width: 0; }
+  .sort-ctl .sel { flex: 1; min-width: 0; }
 }
 .count { color: var(--ink-3); }
 .count b { color: var(--ink); font-weight: 650; }
@@ -409,7 +409,7 @@ button.fc-name-text:hover b, button.card-title:hover h3 { text-decoration: under
 .axis-group, .view-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .axis-pick { display: inline-flex; align-items: center; gap: 6px; }
 .axis-pick-label { color: var(--ink-3); font-size: 13px; min-width: 0; }
-.axis-pick select { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; max-width: 170px; }
+.axis-pick select { height: 32px; padding: 0 34px 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; max-width: 170px; }
 .mini-toggle { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .mini-toggle:hover { border-color: var(--ink-3); color: var(--ink); }
 .mini-toggle[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
@@ -844,6 +844,23 @@ sub { font-size: .72em; line-height: 0; vertical-align: -.25em; }
 .ss-variants .avail-tag { margin-left: 0; }
 .text-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .radar-gaps { margin: 8px 0 0; color: var(--ink-2); font-size: 12.5px; }
+
+/* ── Dropdowns: the arrow is a spool feeding out filament ── */
+.sel { position: relative; display: inline-flex; min-width: 0; }
+.sel select { appearance: none; -webkit-appearance: none; width: 100%; text-overflow: ellipsis; cursor: pointer; }
+.sel select:hover { border-color: var(--ink-3); }
+.spool { position: absolute; right: 11px; top: 50%; translate: 0 -50%; overflow: visible; pointer-events: none; fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.spool-winding { transform-origin: 7px 7px; transition: rotate .3s; }
+.spool-strand { transform-origin: 12.25px 7px; transition: scale .3s; }
+.spool-tip { transition: translate .3s; }
+.sel:hover .spool, .sel:focus-within .spool { stroke: var(--ink); }
+.sel:hover .spool-winding { rotate: 60deg; }
+.sel:hover .spool-strand { scale: 1 1.11; }
+.sel:hover .spool-tip { translate: 0 1px; }
+.sel:has(select:open) .spool-winding { rotate: 180deg; }
+.sel:has(select:open) .spool-strand { scale: 1 1.27; }
+.sel:has(select:open) .spool-tip { translate: 0 2.5px; }
+@media (prefers-reduced-motion: reduce) { .spool * { transition: none; } }
 
 /* ── Theme menu, filter panel, empty state ── */
 .theme-pick { position: relative; cursor: pointer; }

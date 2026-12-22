@@ -8,6 +8,7 @@ import { Fragment } from 'react';
 import { Band } from './Band';
 import { limitSummary, type Limit } from '../lib/profile';
 import { TriangleAlert } from 'lucide-react';
+import { Select } from './Select';
 import { InfoTip } from './InfoTip';
 
 interface Props {
@@ -104,10 +105,10 @@ export function SortControl({ sort, onSort, layout }: { sort: Sort; onSort: (s: 
     <div className="sort-ctl" data-layout={layout}>
       <label>
         <span className="sort-lbl">Sort</span>
-        <select value={sort.key} aria-label="Sort by"
+        <Select value={sort.key} aria-label="Sort by"
           onChange={(e) => onSort({ key: e.target.value, dir: SORT_KEYS.find((k) => k.id === e.target.value)!.defaultDir })}>
           {SORT_KEYS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
-        </select>
+        </Select>
       </label>
       <button className="sort-dir" onClick={() => onSort({ ...sort, dir: (-sort.dir) as 1 | -1 })}
         aria-label={`Sorted ${asc ? 'ascending' : 'descending'}. Reverse`} title={asc ? 'Ascending' : 'Descending'}>

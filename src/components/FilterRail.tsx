@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import { AVAILABILITY, availabilityOf, FAMILIES, type Availability, type Family } from '../data/types';
 import { filaments } from '../data/filaments';
-import { ANY_COST, DEFAULT_FILTERS, NEED_PROPS, TAGS, activeFilters, cycleProp, type Filters } from '../lib/filters';
+import { ANY_COST, DEFAULT_FILTERS, TAGS, activeFilters, cycleProp, type Filters } from '../lib/filters';
 import { PRINT_ICONS } from './PrintIcons';
+import { Select } from './Select';
 import { PropPill } from './PropPill';
 import { useModal } from '../lib/modal';
+import { usePersistent } from '../lib/store';
 
 const COST_STEPS = [25, 35, 50, 75, 100, 200, 500, ANY_COST];
 const AVAIL = (Object.keys(AVAILABILITY) as Availability[]).map((k) => ({ k, n: filaments.filter((f) => availabilityOf(f) === k).length }));
@@ -48,17 +50,16 @@ export function FilterPanel({ filters, onChange, count, onClose }: RailProps & {
       <div className="scrim" onClick={onClose} />
       <div className="fpanel" role="dialog" aria-modal="true" aria-label="Filters" ref={ref} tabIndex={-1}>
         <div className="fpanel-bar"><b>Filters</b><button className="icon-btn" onClick={onClose} aria-label="Close filters"><X size={18} /></button></div>
-        <div className="fpanel-body"><FilterGroups filters={filters} onChange={onChange} open /></div>
+        <div className="fpanel-body"><FilterGroups filters={filters} onChange={onChange} panel /></div>
         <div className="fpanel-foot"><button className="btn primary" onClick={onClose}>{count ? `Show ${count} ${count === 1 ? 'material' : 'materials'}` : 'Nothing matches'}</button></div>
       </div>
     </>
   );
 }
 
-function FilterGroups({ filters: x, onChange, open = false }: RailProps & { open?: boolean }) {
-  const more = PRINT_ICONS.filter((i) => !NEED_PROPS.includes(i.id));
-  const used = more.filter((i) => x.props.some((p) => p.id === i.id)).length;
-  const [showMore, setShowMore] = useState(open || used > 0);
+function FilterGroups({ filters: x, onChange, panel = false }: RailProps & { panel?: boolean }) {
+  const [group, setGroup] = usePersistent('fx.rail', { props: true });
+  const showProps = panel || group.props;
   const counts = filaments.reduce<Record<string, number>>((a, f) => ((a[f.family] = (a[f.family] || 0) + 1), a), {});
   const fams = (Object.keys(FAMILIES) as Family[]).filter((k) => counts[k]);
   const toggle = (k: Family) => {
@@ -106,22 +107,14 @@ function FilterGroups({ filters: x, onChange, open = false }: RailProps & { open
                 onClick={() => onChange({ ...x, tags: on ? x.tags.filter((q) => q !== t.id) : [...x.tags, t.id] })}>{t.label}</button>
             );
           })}
-          {NEED_PROPS.map((id) => {
-            const p = x.props.find((q) => q.id === id), rest = x.props.filter((q) => q.id !== id);
-            const on = !!p && !p.not;
-            return (
-              <button key={id} className="tag" aria-pressed={on} title={PRINT_ICONS.find((i) => i.id === id)!.legend}
-                onClick={() => onChange({ ...x, props: on ? rest : [...rest, { id }] })}>{PRINT_ICONS.find((i) => i.id === id)!.word}</button>
-            );
-          })}
         </div>
       </div>
 
       <div className="rail-group rail-props">
-        <h2><button className="rail-more" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>Printing &amp; properties{used > 0 && <span className="nav-count">{used}</span>}<ChevronDown size={14} aria-hidden /></button></h2>
-        {showMore && <><p className="rail-hint">{open ? 'Tap' : 'Click'} once to require, twice to exclude.</p>
+        <h2>{panel ? 'Printing & properties' : <button className="rail-more" aria-expanded={showProps} onClick={() => setGroup({ props: !group.props })}>Printing &amp; properties{!showProps && x.props.length > 0 && <span className="nav-count">{x.props.length}</span>}<ChevronDown size={14} aria-hidden /></button>}</h2>
+        {showProps && <><p className="rail-hint">{panel ? 'Tap' : 'Click'} once to require, twice to exclude.</p>
         <div className="tags">
-          {more.map((i) => {
+          {PRINT_ICONS.map((i) => {
             const p = x.props.find((q) => q.id === i.id);
             return <PropPill key={i.id} id={i.id} state={p ? (p.not ? 'not' : 'has') : 'off'} onClick={() => onChange({ ...x, props: cycleProp(x.props, i.id) })} />;
           })}
@@ -132,15 +125,15 @@ function FilterGroups({ filters: x, onChange, open = false }: RailProps & { open
         <h2>Limits</h2>
         <label className="limit">
           <span>Survive at least</span>
-          <select value={x.minHdt} onChange={(e) => onChange({ ...x, minHdt: +e.target.value })}>
+          <Select value={x.minHdt} onChange={(e) => onChange({ ...x, minHdt: +e.target.value })}>
             {HDT_STEPS.map((v) => <option key={v} value={v}>{v ? `${v} °C` : 'any heat'}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="limit">
           <span>Cost at most</span>
-          <select value={x.maxCost} onChange={(e) => onChange({ ...x, maxCost: +e.target.value })}>
+          <Select value={x.maxCost} onChange={(e) => onChange({ ...x, maxCost: +e.target.value })}>
             {COST_STEPS.map((v) => <option key={v} value={v}>{v >= ANY_COST ? 'any price' : `$${v} / kg`}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 

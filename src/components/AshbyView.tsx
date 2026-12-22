@@ -1,3 +1,4 @@
+import { Select } from './Select';
 import { InfoTip } from './InfoTip';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear, scaleLog, scaleSqrt } from 'd3-scale';
@@ -188,9 +189,9 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
     return (
       <div className="axis-pick">
         <span className="axis-pick-label">{label}</span>
-        <select value={p[key]} aria-label={`${label} axis`} onChange={(e) => set(key === 'x' ? { x: e.target.value, logX: null } : { y: e.target.value, logY: null })}>
+        <Select value={p[key]} aria-label={`${label} axis`} onChange={(e) => set(key === 'x' ? { x: e.target.value, logX: null } : { y: e.target.value, logY: null })}>
           {METRICS.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}
-        </select>
+        </Select>
         <InfoTip k={A.key} label={A.label} />
         <button className="mini-toggle" aria-pressed={log} title={`Show ${A.label.toLowerCase()} on a log scale`}
           onClick={() => set(key === 'x' ? { logX: !log } : { logY: !log })}>Log</button>
@@ -225,12 +226,12 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
           {p.mode === 'dots' && (
             <div className="axis-pick">
               <span className="axis-pick-label">Size</span>
-              <select value={p.size} aria-label="Size dots by" onChange={(e) => set({ size: e.target.value })}>
+              <Select value={p.size} aria-label="Size dots by" onChange={(e) => set({ size: e.target.value })}>
                 <option value="none">Same</option>
                 <option value="cost">Cost</option>
                 <option value="difficulty">Difficulty</option>
                 <option value="heat">Heat</option>
-              </select>
+              </Select>
             </div>
           )}
           <button className="mini-toggle" aria-pressed={p.outlines} onClick={() => set({ outlines: !p.outlines })}>Outlines</button>
