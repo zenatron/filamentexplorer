@@ -548,7 +548,8 @@ button.fc-name-text:hover b, button.card-title:hover h3 { text-decoration: under
   .ashby-head h1 { width: 100%; }
   .presets, .legend-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding-left: 12px; padding-right: 12px; scrollbar-width: none; }
   .presets .tag, .lchip { flex: none; }
-  .axis-pick select { max-width: 132px; }
+  .axis-pick select { max-width: 172px; padding: 0 29px 0 8px; }
+  .axis-pick .spool { right: 8px; }
   .sel-actions { margin-left: 0; width: 100%; }
   .sel-actions .btn { flex: 1; justify-content: center; height: 40px; }
   .why, .parts, .match-chips { padding-left: 0; }
@@ -891,3 +892,6 @@ sub { font-size: .72em; line-height: 0; vertical-align: -.25em; }
 .empty-lead { font-size: 14px; }
 .empty-fixes { display: flex; flex-wrap: wrap; gap: 8px; }
 .empty .reset { margin-left: -10px; }
+
+/* iOS zooms the page when a focused field is under 16px. !important so no component's own size can bring that back. */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
