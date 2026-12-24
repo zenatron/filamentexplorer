@@ -5,6 +5,11 @@ import { HELP, BETTER_LABEL, LEGEND, LEGEND_SHORT } from '../lib/help';
 import { PRINT_ICONS, PrintGlyph } from './PrintIcons';
 import { Rich } from './Rich';
 
+/** Drawn, not typed: a "?" from the font sits above the middle of its line. */
+const QuestionMark = () => (
+  <svg viewBox="0 0 16 16" aria-hidden><path d="M5.75 6.1a2.25 2.25 0 1 1 3.4 1.95C8.4 8.5 8 8.9 8 9.65" /><circle cx="8" cy="12" r="1" /></svg>
+);
+
 /** Small (?) next to a property label. Hover or focus on desktop, tap on touch. */
 export function InfoTip({ k, label, wide }: { k: string; label?: string; wide?: boolean }) {
   const h = k === 'legend' ? { title: 'Properties', text: '', better: 'neither' as const } : k === 'printing' ? { title: 'Printing', text: '', better: 'neither' as const } : HELP[k];
@@ -48,7 +53,7 @@ export function InfoTip({ k, label, wide }: { k: string; label?: string; wide?: 
         onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && !pinned && setOpen(false)}
         onFocus={() => setOpen(true)} onBlur={() => !pinned && setOpen(false)}>
-        ?
+        <QuestionMark />
       </button>
       {open && createPortal(
         <div ref={pop} id={id} role="tooltip" className="info-pop" data-wide={wide || undefined} style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}>

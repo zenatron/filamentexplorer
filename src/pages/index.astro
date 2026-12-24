@@ -20,6 +20,8 @@ import '../styles/global.css';
     </script>
   </head>
   <body>
-    <App client:only="react" />
+    <App client:only="react">
+      <div slot="fallback" class="boot" role="status" aria-label="Loading"><span class="glyph" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    </App>
   </body>
 </html>

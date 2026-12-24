@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear, scaleLog, scaleSqrt } from 'd3-scale';
 import { polygonHull } from 'd3-polygon';
 import { line, curveCatmullRomClosed } from 'd3-shape';
-import { ArrowLeftRight, Check, Plus, FileText, X as Close, ZoomOut } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, Plus, FileText, X as Close, ZoomOut } from 'lucide-react';
 import { FAMILIES, type Family, type Filament } from '../data/types';
 import { METRICS, metric, fmt, type Axis } from '../lib/scales';
 import { usePersistent } from '../lib/store';
+import { useMedia } from '../lib/hooks';
 
 interface Props {
   rows: { f: Filament; blocked: string[] }[];
@@ -56,6 +57,8 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
   const wrap = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [w, setW] = useState(900);
+  const touch = useMedia('(pointer: coarse)');
+  const [opts, setOpts] = useState(false);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e.contentRect.width))));
@@ -87,8 +90,9 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
     else { const pad = (hi - lo) * 0.07 || 1; lo = lo - pad < 0 && lo >= 0 ? 0 : lo - pad; hi += pad; }
     return [lo, hi];
   };
-  const [x0, x1] = zoom?.x ?? ext(X, isLogX);
-  const [y0, y1] = zoom?.y ?? ext(Y, isLogY);
+  const fullX = ext(X, isLogX), fullY = ext(Y, isLogY);
+  const [x0, x1] = zoom?.x ?? fullX;
+  const [y0, y1] = zoom?.y ?? fullY;
   const sx = (isLogX ? scaleLog() : scaleLinear()).domain([x0, x1]).range([m.l, w - m.r]);
   const sy = (isLogY ? scaleLog() : scaleLinear()).domain([y0, y1]).range([h - m.b, m.t]);
   const sizeMetric = p.size !== 'none' && p.mode === 'dots' ? metric(p.size) : null;
@@ -154,7 +158,53 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
   const faded = (s: Shape) => (hover && s.f.id !== hover && s.f.id !== selected) || (hoverFam && s.f.family !== hoverFam) || undefined;
   const xt = niceTicks(x0, x1, isLogX, narrow ? 4 : 8), yt = niceTicks(y0, y1, isLogY, narrow ? 5 : 7);
 
-  // Mouse drag to zoom. Touch keeps native scrolling; families filter instead.
+  // Two fingers zoom and move the chart; one finger still scrolls the page.
+  const live = useRef({ sx, sy, fullX, fullY, m, w, h });
+  live.current = { sx, sy, fullX, fullY, m, w, h };
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    let s: (typeof live.current & { cx: number; cy: number; d: number }) | null = null;
+    const read = (e: TouchEvent) => {
+      const r = el.getBoundingClientRect(), [a, b] = [e.touches[0], e.touches[1]];
+      return { cx: (a.clientX + b.clientX) / 2 - r.left, cy: (a.clientY + b.clientY) / 2 - r.top, d: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
+    };
+    const start = (e: TouchEvent) => { s = e.touches.length === 2 ? { ...live.current, ...read(e) } : null; };
+    const pinch = (e: TouchEvent) => {
+      if (!s || e.touches.length !== 2) return;
+      e.preventDefault();
+      const g = s, t = read(e), k = g.d / t.d;
+      const fit = ([lo, hi]: number[], [min, max]: number[]): [number, number] => [Math.max(min, Math.min(lo, max)), Math.min(max, Math.max(hi, min))];
+      const x = fit([t.cx, t.cx].map((c, i) => g.sx.invert(g.cx + ((i ? g.w - g.m.r : g.m.l) - c) * k)), g.fullX);
+      const y = fit([t.cy, t.cy].map((c, i) => g.sy.invert(g.cy + ((i ? g.m.t : g.h - g.m.b) - c) * k)), g.fullY);
+      const all = x[0] <= g.fullX[0] && x[1] >= g.fullX[1] && y[0] <= g.fullY[0] && y[1] >= g.fullY[1];
+      if (all) setZoom(null);
+      else if (x[1] - x[0] > (g.fullX[1] - g.fullX[0]) / 400 && y[1] - y[0] > (g.fullY[1] - g.fullY[0]) / 400) setZoom({ x, y });
+    };
+    const end = () => { s = null; };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', pinch, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', pinch); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };
+  }, []);
+  // A finger is wider than a dot: a tap picks the nearest one.
+  const tapNearest = (e: React.MouseEvent) => {
+    if (!touch) return;
+    const r = svgRef.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const near = shapes.filter((s) => s.visible).map((s) => ({ id: s.f.id, d: Math.hypot(s.ecx - x, s.ecy - y) - Math.max(s.ex, s.ey) })).sort((a, b) => a.d - b.d)[0];
+    setSelected(near && near.d < 24 && near.id !== selected ? near.id : null);
+  };
+
+  // On phones the picked dot's card floats over the page. If it lands on the dot, scroll the dot clear.
+  useEffect(() => {
+    const card = document.querySelector<HTMLElement>('.sel-card:not([data-empty])'), dot = shapes.find((s) => s.f.id === selected);
+    if (!card || !dot || getComputedStyle(card).position !== 'fixed') return;
+    const under = svgRef.current!.getBoundingClientRect().top + dot.ecy + 40 - (innerHeight - parseFloat(getComputedStyle(card).bottom) - card.offsetHeight);
+    if (under > 0) scrollBy({ top: under, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [selected]);
+
+  // Mouse drag to zoom.
   const local = (e: React.PointerEvent) => { const r = svgRef.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const down = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('.mat')) return;
@@ -211,7 +261,10 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
         </div>
       </header>
 
-      <div className="ashby-bar">
+      <button className="chart-opts" aria-expanded={opts} onClick={() => setOpts(!opts)}>
+        <b>Axes</b><span>{Y.label} by {X.label.toLowerCase()}</span><ChevronDown size={16} aria-hidden />
+      </button>
+      <div className="ashby-bar" data-open={opts || undefined}>
         <span className="props-key">Properties<InfoTip k="legend" label="all properties" wide /></span>
         <div className="axis-group">
           {axisPick('Up', 'y')}
@@ -274,15 +327,15 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
         </div>
       ) : (
         <p className="muted small ashby-note sel-card" data-empty>
-          Dots are typical values; whiskers span each material’s range. Drag across the chart to zoom; click a dot to pin it.
-          {hiddenLabels > 0 && ` ${hiddenLabels} label${hiddenLabels > 1 ? 's' : ''} hidden to avoid overlap. Zoom in, hover or pick a family to read them.`}
+          Dots are typical values; whiskers span each material’s range. {touch ? 'Tap a dot for its numbers; pinch to zoom.' : 'Drag across the chart to zoom; click a dot to pin it.'}
+          {hiddenLabels > 0 && ` ${hiddenLabels} label${hiddenLabels > 1 ? 's' : ''} hidden to avoid overlap. Zoom in${touch ? '' : ', hover'} or pick a family to read them.`}
           {excluded > 0 && ` ${excluded} material${excluded > 1 ? 's' : ''} without data on these axes not shown.`}
         </p>
       )}
       <div className="ashby-plot" ref={wrap} data-mode={p.mode} data-brushing={brush ? true : undefined}>
         {zoom && <button className="btn zoom-reset" onClick={() => setZoom(null)}><ZoomOut size={15} />Reset zoom</button>}
         <svg ref={svgRef} width={w} height={h} role="img" aria-label={`${Y.label} against ${X.label} for ${visibleCount} materials`}
-          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => setHover(null)}>
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={() => setHover(null)} onClick={tapNearest}>
           <defs><clipPath id="plot-clip"><rect x={m.l} y={m.t - 6} width={w - m.l - m.r} height={h - m.t - m.b + 6} /></clipPath></defs>
           {yt.map((v) => <g key={`y${v}`}><line x1={m.l} x2={w - m.r} y1={sy(v)} y2={sy(v)} className="grid" /><text x={m.l - 8} y={sy(v)} className="tick" textAnchor="end" dominantBaseline="middle">{tickFmt(v)}</text></g>)}
           {xt.map((v) => <g key={`x${v}`}><line y1={m.t} y2={h - m.b} x1={sx(v)} x2={sx(v)} className="grid" /><text y={h - m.b + 18} x={sx(v)} className="tick" textAnchor="middle">{tickFmt(v)}</text></g>)}
@@ -304,10 +357,10 @@ export function AshbyView({ rows, focusId, onOpen, onCompare, compare }: Props) 
                 data-faded={faded(s)} data-hover={s.f.id === hover || undefined}
                 data-selected={s.f.id === selected || undefined} data-tray={compare.includes(s.f.id) || undefined}
                 onPointerEnter={(e) => e.pointerType === 'mouse' && !brush && setHover(s.f.id)} onPointerLeave={() => setHover(null)}
-                onClick={(e) => (e.shiftKey ? onCompare(s.f.id) : setSelected(s.f.id === selected ? null : s.f.id))}
+                onClick={(e) => !touch && (e.shiftKey ? onCompare(s.f.id) : setSelected(s.f.id === selected ? null : s.f.id))}
                 tabIndex={s.visible ? 0 : -1} role="button" aria-label={`${s.f.name}: ${Y.label} ${rangeText(Y, s.f)}, ${X.label} ${rangeText(X, s.f)}`}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(s.f.id); } }}
-                onFocus={() => setHover(s.f.id)} onBlur={() => setHover(null)}>
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHover(s.f.id)} onBlur={() => setHover(null)}>
                 <circle cx={s.ecx} cy={s.ecy} r={Math.max(s.ex, s.ey, 11)} className="hit" />
                 <ellipse cx={s.ecx} cy={s.ecy} rx={s.ex} ry={s.ey} />
               </g>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Sun, Moon, Monitor, Rows3, LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
 import { SearchBox } from './SearchBox';
 import { filaments, byId } from '../data/filaments';
@@ -7,20 +7,27 @@ import { DEFAULT_FILTERS, activeFilters, matches, cycleProp, type Filters } from
 import { useNav, type View } from '../lib/nav';
 import { sortRows, type Sort } from '../lib/sort';
 import { PropPill } from './PropPill';
+import { useStable } from '../lib/hooks';
 import { usePersistent, useCompare, MAX_COMPARE } from '../lib/store';
 import { ProfileBar } from './ProfileBar';
 import { FilterPanel, FilterRail } from './FilterRail';
 import { EmptyState } from './EmptyState';
-import { SpecCard } from './SpecCard';
+import { CardGrid } from './SpecCard';
 import { FieldView, SortControl } from './FieldView';
 import { SpecSheet } from './SpecSheet';
 import { CompareView } from './CompareView';
-import { AshbyView } from './AshbyView';
 import { MatcherView } from './MatcherView';
+
+/** The chart brings its own drawing library, so it loads after the list is up. */
+const loadChart = () => import('./AshbyView');
+const AshbyView = lazy(() => loadChart().then((m) => ({ default: m.AshbyView })));
 
 const NAV: [View, string][] = [['explorer', 'Explorer'], ['ashby', 'Ashby chart'], ['matcher', 'Matcher'], ['compare', 'Compare']];
 type Theme = 'system' | 'light' | 'dark';
 const THEMES: [Theme, string][] = [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']];
+
+/** The logo printing itself, while something loads. index.astro has the same mark for the first load. */
+const Printing = () => <div className="boot" role="status" aria-label="Loading"><span className="glyph" aria-hidden><i /><i /><i /></span></div>;
 
 export default function App() {
   const [theme, setTheme] = usePersistent<{ mode: Theme }>('fx.theme', { mode: 'system' });
@@ -35,7 +42,7 @@ export default function App() {
   const { view, openId, filters, sort, panel, go, closeSheet, openPanel, closePanel } = useNav(compare);
   const setFilters = (f: Filters) => go({ filters: f });
   const setSort = (s: Sort) => go({ sort: s });
-  const setOpenId = (id: string) => go({ openId: id });
+  const setOpenId = useStable((id: string) => go({ openId: id }));
   const [focusId, setFocusId] = useState<string | null>(null);
   const setView = (v: View) => { go({ view: v }); scrollTo(0, 0); };
   const searchRef = useRef<HTMLInputElement>(null);
@@ -44,6 +51,7 @@ export default function App() {
     if (theme.mode === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme.mode;
   }, [theme.mode]);
+  useEffect(() => { const t = setTimeout(() => loadChart().catch(() => {}), 1500); return () => clearTimeout(t); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = document.activeElement?.tagName;
@@ -64,7 +72,7 @@ export default function App() {
   const ordered = [...visible.filter((r) => !r.blocked.length), ...visible.filter((r) => r.blocked.length)];
   const blockedCount = visible.length - visible.filter((r) => !r.blocked.length).length;
 
-  const toggleCompare = (id: string) => setCompare((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggleCompare = useStable((id: string) => setCompare((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])));
   const reachable = rows.filter((r) => !(profile.overLimit === 'hide' && r.blocked.length));
   const blockedOf = (f: { id: string }) => rows.find((r) => r.f.id === f.id)?.blocked ?? [];
   const open = openId ? byId[openId] : null;
@@ -131,16 +139,12 @@ export default function App() {
           ) : layout.v === 'field' ? (
             <FieldView rows={ordered} sort={sort} onSort={setSort} compare={compare} onCompare={toggleCompare} onOpen={setOpenId} query={filters.query} />
           ) : (
-            <div className="cards">
-              {ordered.map(({ f, blocked, limits }) => (
-                <SpecCard key={f.id} f={f} query={filters.query} blocked={blocked} limits={limits} inTray={compare.includes(f.id)} onCompare={() => toggleCompare(f.id)} onOpen={() => setOpenId(f.id)} />
-              ))}
-            </div>
+            <CardGrid rows={ordered} query={filters.query} compare={compare} onCompare={toggleCompare} onOpen={setOpenId} />
           )}
         </main>
       </div>}
 
-      {view === 'ashby' && <div className="page"><AshbyView rows={reachable} focusId={focusId} onOpen={setOpenId} onCompare={toggleCompare} compare={compare} /></div>}
+      {view === 'ashby' && <div className="page"><Suspense fallback={<Printing />}><AshbyView rows={reachable} focusId={focusId} onOpen={setOpenId} onCompare={toggleCompare} compare={compare} /></Suspense></div>}
       {view === 'matcher' && <div className="page"><MatcherView rows={rows} compare={compare} onCompare={toggleCompare} onOpen={setOpenId} /></div>}
       {view === 'compare' && <div className="page"><CompareView ids={compare} onRemove={toggleCompare} onAdd={toggleCompare} onOpen={setOpenId} blockedOf={blockedOf} /></div>}
 

@@ -101,7 +101,7 @@ export function SpecSheet({ f, blocked, limits, inTray, onCompare, onClose, onOp
           <h2>{f.name}</h2>
           <p className="ss-chem">{f.chemicalName}</p>
           <p className="ss-summary"><Rich>{f.summary}</Rich></p>
-          {blocked.length > 0 && <p className="ss-blocked">Your printer can’t print this: {blocked.join(', ').toLowerCase()}.</p>}
+          {blocked.length > 0 && <p className="ss-blocked">Your printer can’t print this: {blocked.map((b) => b[0].toLowerCase() + b.slice(1)).join(', ')}.</p>}
           <div className="ss-actions">
             <button className="btn" data-primary={!inTray || undefined} aria-pressed={inTray} onClick={onCompare}>
               {inTray ? <Check size={15} /> : <Plus size={15} />}{inTray ? 'In compare' : 'Add to compare'}

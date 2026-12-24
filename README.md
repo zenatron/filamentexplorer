@@ -19,7 +19,7 @@ The **Printing** column shows the nozzle range, a 1–10 difficulty bar and icon
 <img alt="Card layout" src="docs/screenshots/cards-light.png">
 
 ### Your printer
-Pick from 56 printer presets or set the nozzle, bed, enclosure, hardened nozzle and filament dryer by hand. Materials your setup can't print sink below an *Out of reach* divider with the reason in amber ("Needs hotter nozzle · heated chamber"), or you can hide them.
+Pick from 96 printer presets or set the nozzle, bed, enclosure, hardened nozzle and filament dryer by hand. Materials your setup can't print sink below an *Out of reach* divider with the reason in amber ("Needs hotter nozzle · heated chamber"), or you can hide them.
 
 ### Spec sheet
 One click opens a full sheet: mechanical and thermal ranges with their test standards, printing settings, a fumes note, a **post-processing** section (annealing schedules from the manufacturer, acetone or alcohol smoothing, dissolving supports, finishing, sanding-dust warnings), what it's good and bad for, alternatives, and links to every datasheet behind the numbers.
@@ -34,7 +34,7 @@ Plot any property against any other, log or linear, the way materials engineers 
 <img alt="Ashby chart: strength against print difficulty" src="docs/screenshots/ashby-dark.png">
 
 ### Matcher
-Describe the part (indoors or outdoors, hot car, sub-zero, harsh chemicals, rigid, survives drops, flexible, constant load, gears) and a budget. It ranks materials your printer can make, explains each score and flags what to watch out for.
+Start from a common part (wall bracket, car interior, gasket, electronics tray) or describe your own: where it lives, what it has to be and a budget. It ranks materials your printer can make, explains each score and flags what to watch out for.
 
 <img alt="Matcher" src="docs/screenshots/matcher-light.png">
 

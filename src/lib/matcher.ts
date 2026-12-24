@@ -2,11 +2,25 @@ import { availabilityOf, type DataField, type Filament } from '../data/types';
 import { metric, position, fmt } from './scales';
 
 export type EnvId = 'indoor' | 'outdoor' | 'hot' | 'cold' | 'chemical';
-export type MechId = 'rigid' | 'impact' | 'flexible' | 'creep' | 'friction';
+export type MechId = 'strong' | 'light' | 'esd' | 'fr' | 'rigid' | 'impact' | 'flexible' | 'creep' | 'friction';
 export type Budget = 'budget' | 'balanced' | 'performance';
 
 export interface Needs { env: EnvId[]; mech: MechId[]; budget: Budget }
 export const DEFAULT_NEEDS: Needs = { env: ['indoor'], mech: [], budget: 'balanced' };
+
+/** Common parts, as a starting point. Picking one sets the needs below it. */
+export const STARTERS: { label: string; needs: Needs }[] = [
+  { label: 'Display model', needs: { env: ['indoor'], mech: [], budget: 'balanced' } },
+  { label: 'Wall bracket', needs: { env: ['indoor'], mech: ['strong', 'creep'], budget: 'balanced' } },
+  { label: 'Garden or outdoor', needs: { env: ['outdoor'], mech: [], budget: 'balanced' } },
+  { label: 'Car interior', needs: { env: ['outdoor', 'hot'], mech: [], budget: 'balanced' } },
+  { label: 'Gears and bushings', needs: { env: ['indoor'], mech: ['friction', 'strong'], budget: 'balanced' } },
+  { label: 'Gasket or grip', needs: { env: ['indoor'], mech: ['flexible'], budget: 'balanced' } },
+  { label: 'Tool or jig', needs: { env: ['indoor'], mech: ['rigid', 'strong', 'impact'], budget: 'balanced' } },
+  { label: 'RC plane or drone', needs: { env: ['indoor'], mech: ['light'], budget: 'balanced' } },
+  { label: 'Electronics tray', needs: { env: ['indoor'], mech: ['esd'], budget: 'performance' } },
+];
+export const sameNeeds = (a: Needs, b: Needs) => a.budget === b.budget && [...a.env].sort().join() === [...b.env].sort().join() && [...a.mech].sort().join() === [...b.mech].sort().join();
 
 interface Criterion {
   id: string;
@@ -62,6 +76,13 @@ export const ENV: Record<EnvId, Criterion & { hint: string }> = {
 };
 
 export const MECH: Record<MechId, Criterion & { hint: string }> = {
+  strong: {
+    id: 'strong', label: 'Strong', hint: 'Carries a heavy load',
+    unknown: lacks('tensileXY'),
+    score: (f) => pos('strength', f),
+    fail: (f) => ((f.mech.tensileXY?.[1] ?? 0) < 35 ? `only ${f.mech.tensileXY?.[1] ?? 0} MPa strong` : null),
+    fact: (f) => `${f.mech.tensileXY?.[1]} MPa strength`,
+  },
   rigid: {
     id: 'rigid', label: 'Rigid', hint: 'Doesn’t bend under load',
     unknown: lacks('flexModulus'),
@@ -94,6 +115,22 @@ export const MECH: Record<MechId, Criterion & { hint: string }> = {
     score: friction,
     fact: (f) => (friction(f) >= 0.8 ? 'naturally slippery' : 'decent wear'),
   },
+  light: {
+    id: 'light', label: 'Lightweight', hint: 'Drones, planes, wearables',
+    unknown: lacks('density'),
+    // 0.6 g/cm³ (foamed) scores 1, 1.4 scores 0.
+    score: (f) => clamp((1.4 - (f.env.density ?? 1.4)) / 0.8),
+    fail: (f) => ((f.env.density ?? 9) > 1.3 ? `heavy (${f.env.density} g/cm³)` : null),
+    fact: (f) => `${f.env.density} g/cm³`,
+  },
+  esd: {
+    id: 'esd', label: 'ESD-safe', hint: 'Holds bare electronics',
+    score: () => 1, fail: (f) => (f.traits?.includes('esd') ? null : 'not ESD-safe'), fact: () => 'static-dissipative',
+  },
+  fr: {
+    id: 'fr', label: 'Flame-retardant', hint: 'Puts itself out',
+    score: () => 1, fail: (f) => (f.traits?.includes('flame-retardant') ? null : 'not flame-retardant'), fact: () => 'self-extinguishing',
+  },
 };
 
 export const BUDGETS: Record<Budget, { label: string; hint: string; weight: number; ease: number; cap?: number }> = {
@@ -113,7 +150,7 @@ export interface Match {
   blocked: string[];
 }
 
-export function rank(all: { f: Filament; blocked: string[] }[], needs: Needs): { top: Match[]; ruledOut: number; outOfReach: Match[] } {
+export function rank(all: { f: Filament; blocked: string[] }[], needs: Needs, limit = 5): { top: Match[]; fits: number; ruledOut: number; outOfReach: Match[] } {
   const crits = [...needs.env.filter((e) => e !== 'indoor').map((e) => ENV[e]), ...needs.mech.map((m) => MECH[m])];
   const b = BUDGETS[needs.budget];
   const scored: Match[] = all.map(({ f, blocked }) => {
@@ -135,7 +172,7 @@ export function rank(all: { f: Filament; blocked: string[] }[], needs: Needs): {
 
     const strong = crits.map((c) => ({ c, s: c.score(f) })).sort((a, z) => z.s - a.s).slice(0, 2).filter((x) => x.s >= 0.5);
     const why = strong.length
-      ? `Strong where you need it: ${strong.map((x) => x.c.fact(f)).join(' and ')}.`
+      ? `Good where you need it: ${strong.map((x) => x.c.fact(f)).join(' and ')}.`
       : f.ratings.difficulty <= 3 ? `Easy to print and ${cost}.` : `A balanced fit for these needs.`;
 
     const watch: string[] = [];
@@ -151,5 +188,5 @@ export function rank(all: { f: Filament; blocked: string[] }[], needs: Needs): {
   const eligible = scored.filter((m) => !m.fails.length).sort((a, z) => z.score - a.score);
   const reachable = eligible.filter((m) => !m.blocked.length);
   const outOfReach = eligible.filter((m) => m.blocked.length && m.score > (reachable[4]?.score ?? 0)).slice(0, 2);
-  return { top: reachable.slice(0, 5), ruledOut: scored.length - eligible.length, outOfReach };
+  return { top: reachable.slice(0, limit), fits: reachable.length, ruledOut: scored.length - eligible.length, outOfReach };
 }

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { MAX_COMPARE } from '../lib/store';
 import { FAMILIES, type Filament } from '../data/types';
@@ -6,7 +6,8 @@ import { byId } from '../data/filaments';
 import { metric, position, fmt, isMissing, nullText, type Axis } from '../lib/scales';
 import { Band } from './Band';
 import { fmtRange, ToxicMark } from './SpecCard';
-import { MaterialPicker } from './MaterialPicker';
+import { MaterialPicker, MaterialSheet } from './MaterialPicker';
+import { useMedia } from '../lib/hooks';
 import { InfoTip } from './InfoTip';
 
 const DASH = ['', '7 4', '2 3', '9 3 2 3', '14 3 2 3 2 3', '1 4'];
@@ -106,7 +107,18 @@ const ROWS: { group: string; rows: RowDef[] }[] = [
 
 interface Props { ids: string[]; onRemove: (id: string) => void; onAdd: (id: string) => void; onOpen: (id: string) => void; blockedOf: (f: Filament) => string[] }
 
-export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) {
+export function CompareView(props: Props) {
+  const phone = useMedia('(max-width: 760px)');
+  const [adding, setAdding] = useState(false);
+  const { ids, onAdd, blockedOf } = props;
+  const picker = ids.length >= MAX_COMPARE ? <p className="muted small">Six is the limit. Remove one to add another.</p>
+    : phone ? <button className="btn pick-open" onClick={() => setAdding(true)}><Plus size={16} aria-hidden />{ids.length ? 'Add materials' : 'Choose materials'}</button>
+    : <MaterialPicker picked={ids} onToggle={onAdd} blockedOf={blockedOf} />;
+  // The sheet lives out here so it stays open when the page behind it fills in.
+  return <><CompareBody {...props} picker={picker} />{adding && <MaterialSheet picked={ids} onToggle={onAdd} blockedOf={blockedOf} onClose={() => setAdding(false)} />}</>;
+}
+
+function CompareBody({ ids, onRemove, onOpen, blockedOf, picker }: Props & { picker: React.ReactNode }) {
   const items = ids.map((id) => byId[id]).filter(Boolean);
   // Hover (mouse) previews a material; a tap on its legend row or column head pins it (touch has no hover).
   const [hover, setHover] = useState<string | null>(null);
@@ -118,9 +130,6 @@ export function CompareView({ ids, onRemove, onAdd, onOpen, blockedOf }: Props) 
     onPointerLeave: (e: React.PointerEvent) => e.pointerType === 'mouse' && setHover(null),
   });
   const togglePin = (id: string) => setPinned((p) => (p === id ? null : id));
-  const picker = items.length < MAX_COMPARE
-    ? <MaterialPicker exclude={ids} onPick={onAdd} blockedOf={blockedOf} placeholder={items.length ? 'Add another material…' : 'Search materials to compare…'} />
-    : <p className="muted small">Six is the limit. Remove one to add another.</p>;
   if (items.length < 2) {
     return (
       <section className="view-empty">

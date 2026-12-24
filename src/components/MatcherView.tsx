@@ -1,7 +1,8 @@
-import { Check, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, Check, Plus } from 'lucide-react';
 import { Hazards } from './PrintIcons';
 import { FAMILIES, type Filament } from '../data/types';
-import { ENV, MECH, BUDGETS, rank, type Needs, type EnvId, type MechId, type Budget } from '../lib/matcher';
+import { ENV, MECH, BUDGETS, STARTERS, sameNeeds, rank, type Needs, type EnvId, type MechId, type Budget } from '../lib/matcher';
 import { usePersistent } from '../lib/store';
 import { DEFAULT_NEEDS } from '../lib/matcher';
 
@@ -30,20 +31,33 @@ export function MatcherView({ rows, compare, onCompare, onOpen }: Props) {
     if (id === 'rigid' && next.includes('rigid')) next = next.filter((m) => m !== 'flexible');
     setNeeds({ ...needs, mech: next });
   };
-  const { top, ruledOut, outOfReach } = rank(rows, needs);
-  const blockedCount = rows.filter((r) => r.blocked.length).length;
+  const key = JSON.stringify(needs);
+  const [more, setMore] = useState({ key, n: 5 });
+  const limit = more.key === key ? more.n : 5;
+  const { top, fits, ruledOut, outOfReach } = rank(rows, needs, limit);
+  // On phones the results start below the form, so the best match follows along until they are on screen.
+  const results = useRef<HTMLDivElement>(null);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setPeek(!e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: '0px 0px -180px 0px' });
+    if (results.current) io.observe(results.current);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section className="matcher">
       <div className="matcher-form">
         <h1>Find a material</h1>
-        <p className="muted">Describe the part. Results update as you go and respect your printer above.</p>
+        <p className="muted">Start from a part, or say what it has to survive.</p>
+        <div className="starters" role="group" aria-label="Start from a part">
+          {STARTERS.map((s) => <button key={s.label} className="tag" aria-pressed={sameNeeds(s.needs, needs)} onClick={() => setNeeds(s.needs)}>{s.label}</button>)}
+        </div>
         <fieldset>
-          <legend>Environment</legend>
+          <legend>Where it lives</legend>
           {(Object.keys(ENV) as EnvId[]).map((id) => <Choice key={id} on={needs.env.includes(id)} label={ENV[id].label} hint={ENV[id].hint} onClick={() => toggleEnv(id)} />)}
         </fieldset>
         <fieldset>
-          <legend>Capabilities</legend>
+          <legend>What it has to be</legend>
           {(Object.keys(MECH) as MechId[]).map((id) => <Choice key={id} on={needs.mech.includes(id)} label={MECH[id].label} hint={MECH[id].hint} onClick={() => toggleMech(id)} />)}
         </fieldset>
         <fieldset>
@@ -52,11 +66,10 @@ export function MatcherView({ rows, compare, onCompare, onOpen }: Props) {
         </fieldset>
       </div>
 
-      <div className="matcher-results" aria-live="polite">
-        <p className="results-meta">
-          Top {top.length} of {rows.length}
-          {ruledOut > 0 && <> · {ruledOut} fail a requirement</>}
-          {blockedCount > 0 && <> · {blockedCount} out of reach for your printer</>}
+      <div className="matcher-results" ref={results}>
+        <p className="results-meta" aria-live="polite">
+          <b>{fits}</b> {fits === 1 ? 'material fits' : 'materials fit'} your part and printer
+          {ruledOut > 0 && <> · {ruledOut} ruled out</>}
         </p>
         {top.length === 0 && <div className="view-empty"><p>Nothing your printer can make meets every requirement. Drop one, or widen the printer profile.</p></div>}
         <ol className="matches">
@@ -88,6 +101,7 @@ export function MatcherView({ rows, compare, onCompare, onOpen }: Props) {
             </li>
           ))}
         </ol>
+        {fits > top.length && <button className="btn more-matches" onClick={() => setMore({ key, n: limit + 5 })}>Show {Math.min(5, fits - top.length)} more</button>}
         {outOfReach.length > 0 && (
           <div className="near">
             <h2>Would rank higher with a bigger printer</h2>
@@ -102,6 +116,11 @@ export function MatcherView({ rows, compare, onCompare, onOpen }: Props) {
           Match % is a weighted average of each need’s score (0–100). Every need you pick weighs 1, price and ease of printing weigh less, as shown. Materials that fail a hard requirement are left out. UV, chemical and creep scores use editorial ratings.
         </p>
       </div>
+      {peek && top[0] && (
+        <button className="match-peek" data-family={top[0].f.family} onClick={() => results.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+          <span className="fam-band" aria-hidden /><span><b>{top[0].f.name}</b><small>Best of {fits}</small></span><span className="score">{Math.round(top[0].score * 100)}<small>%</small></span><ArrowDown size={16} aria-hidden />
+        </button>
+      )}
     </section>
   );
 }

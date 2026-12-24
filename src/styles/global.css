@@ -497,7 +497,7 @@ button.fc-name-text:hover b, button.card-title:hover h3 { text-decoration: under
 .why { color: var(--ink); font-size: 14.5px; line-height: 1.5; padding-left: 32px; }
 .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 24px; padding-left: 32px; }
 .part { display: grid; grid-template-columns: 1fr 64px 26px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
-.part small { color: var(--ink-3); }
+.part small { color: var(--ink-3); font-size: 12px; }
 .part-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .part-bar i { display: block; height: 100%; background: color-mix(in oklab, var(--fam) 80%, transparent); border-radius: 3px; }
 .part-val { text-align: right; font-weight: 600; }
@@ -895,3 +895,213 @@ sub { font-size: .72em; line-height: 0; vertical-align: -.25em; }
 
 /* iOS zooms the page when a focused field is under 16px. !important so no component's own size can bring that back. */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+
+/* ───────── Touch: one set of sizes for every control ─────────
+   Buttons and fields are 44px, chips 40px. Applies to phones and to anything worked with a finger. */
+.chart-opts { display: none; }
+@media (max-width: 760px), (pointer: coarse) {
+  button, a, select, summary, .mat { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .btn, .ss-actions .btn, .sel-actions .btn, .filters-btn, .mini-toggle, .limit select, .sort-ctl select, .axis-pick select, .search, .picker-field { height: 44px; }
+  .icon-btn, .icon-btn.sm, .add, .sort-dir { width: 44px; height: 44px; }
+  .seg button, .toolbar .seg button { height: 40px; min-width: 44px; justify-content: center; }
+  .tag, .lchip, .legend-chips .reset, .rail .fam, .fpanel-body .fam, .fpanel-body .tag, .ppill-main, .ppill[data-size='sm'] .ppill-main, .fpanel-body .ppill-main { height: 40px; border-radius: 20px; }
+  .tag, .lchip { padding: 0 14px; }
+  .ppill, .fpanel-body .ppill { border-radius: 21px; }
+  .ppill-x { width: 40px; border-radius: 0 20px 20px 0; }
+  .tags, .fpanel-body .fams, .legend-chips, .presets, .active-props { gap: 8px; }
+  .reset, .rail-more, .match-name, .near-item, .linkish, .link, .legend-pick, .ct-name, summary { min-height: 44px; }
+  .match-name { justify-content: center; }
+  .rail-more { margin: -14px 0 -8px; }
+  summary { display: flex; align-items: center; }
+  .choice { min-height: 44px; border-radius: 22px; }
+  .ss-src-list a, .ss-post-list a { min-height: 40px; }
+  .ss-post-list a { display: inline-flex; align-items: center; gap: 4px; }
+  .tray-items li { height: 44px; }
+  .tray-items li button { width: 40px; height: 40px; }
+  .wordmark { min-width: 44px; min-height: 44px; }
+  .sentence { line-height: 1.5; }
+  .sentence .word { min-height: 44px; padding-block: 10px; }
+  .sentence .num-field { align-items: center; }
+  .info { width: 22px; height: 22px; margin-left: 6px; }
+  .info::after { inset: -11px; }
+  .axis-pick .info::after { inset: -11px -5px; }
+  /* The whole row or card opens its datasheet, not just the name. */
+  .field-row, .card { position: relative; }
+  .fc-name-text::before, .card-title::before { content: ''; position: absolute; z-index: 1; inset: 0; }
+  .field-row .add, .card .add { position: relative; z-index: 2; }
+}
+@media (max-width: 760px) {
+  .topbar { height: 60px; padding: 0 8px 0 12px; gap: 4px; }
+  .search-wrap { margin-left: 0; }
+  .search-pop { top: 64px; }
+  .profile-summary { height: 52px; }
+  .ctable { --ccols-label: 128px; }
+
+  /* Chart first: axes fold away like My printer does, and the notes go under the plot. */
+  .ashby { display: flex; flex-direction: column; }
+  .ashby-head { margin-bottom: 8px; }
+  .ashby-head h1 { flex: 1; }
+  .presets { width: calc(100% + 24px); }
+  .chart-opts { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0; text-align: left; border-top: 1px solid var(--line); }
+  .chart-opts b { font-weight: 650; }
+  .chart-opts span { flex: 1; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chart-opts svg { color: var(--ink-3); transition: rotate .2s; }
+  .chart-opts[aria-expanded='true'] svg { rotate: 180deg; }
+  .ashby-bar { display: none; border-top: 0; padding: 0 0 12px; }
+  .ashby-bar[data-open] { display: flex; }
+  .axis-group { display: contents; }
+  .ashby-bar .props-key { flex: 1; }
+  .axis-group .axis-pick { order: 1; width: 100%; }
+  .axis-group .axis-pick-label { width: 48px; }
+  .axis-group .sel { flex: 1; }
+  .axis-group .axis-pick select { max-width: none; }
+  .view-group { order: 2; }
+  .ashby-plot { order: 1; }
+  .ashby-note.sel-card { order: 2; margin: 12px 0 0; }
+  /* A picked dot's card sits above the tabs, so the chart never moves under your finger. */
+  .sel-card:not([data-empty]) { position: fixed; z-index: 11; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); margin: 0; box-shadow: var(--shadow); animation: rise .2s; }
+  .app:has(.sel-card:not([data-empty])) .tray { display: none; }
+}
+@container main (max-width: 480px) {
+  /* Count and layout on one line, filters and sorting on the next. */
+  .toolbar { gap: 8px; }
+  .toolbar-r { display: contents; }
+  .toolbar .count { flex: 1 1 calc(100% - 110px); }
+  .toolbar .filters-btn, .toolbar .sort-ctl { order: 1; }
+  .toolbar .sort-ctl { flex: 1 1 190px; }
+  .toolbar .active-props { order: 2; width: 100%; }
+}
+
+/* ───────── Question marks, phone printer bar, pickers, matcher ───────── */
+.info svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.info svg circle { fill: currentColor; stroke: none; }
+.pb { display: grid; gap: 8px; }
+.pb-printer { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); text-align: left; }
+.pb-printer b { font-weight: 650; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-printer span, .pb-specs u { color: var(--ink-2); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pb-specs { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; text-align: left; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.pb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pb-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-3); min-width: 0; }
+.pb-f select, .pb-dryer select, .pb-f .num-field { height: 44px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 600; }
+.pb-f select, .pb-dryer select { padding: 0 34px 0 12px; }
+.pb-f .num-field { display: flex; align-items: center; justify-content: flex-start; padding: 0 12px; text-decoration: none; font-size: 16px; }
+.pb-f .num-field input { text-align: left; height: 100%; }
+.pb-done { display: flex; justify-content: flex-end; align-items: center; gap: 20px; grid-column: -2; align-self: end; font-size: 14px; font-weight: 600; }
+.pb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pb-dryer { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.pb-dryer .sel { flex: 1; }
+.pb-switch { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 44px; font-size: 14px; color: var(--ink-2); }
+.pb-switch i { position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); transition: background .2s; }
+.pb-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: translate .2s; }
+.pb-switch[aria-checked='true'] i { background: var(--ink); }
+.pb-switch[aria-checked='true'] i::after { translate: 16px 0; }
+
+.pick-sheet { height: 88dvh; }
+.pick-head { flex: none; display: grid; gap: 10px; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); }
+.pick-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+.pick-chips > * { flex: none; }
+.lchip[aria-pressed='true'] { border-color: var(--ink); background: var(--surface-2); }
+.pick-sheet .printer-list, .pick-sheet .pick-list { position: static; flex: 1; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 24px; border: 0; border-radius: 0; box-shadow: none; }
+.pick-sheet .printer-list li[role='option'] { min-height: 52px; }
+.pick-list li { padding: 0; }
+.pick-list li[data-family] { border-bottom: 1px solid var(--line); border-radius: 0; }
+.pick-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 10px; text-align: left; }
+.pick-row:disabled { opacity: .45; }
+.picker-list .fam-band { height: 32px; }
+.picker-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-name .picker-stats { color: var(--ink-2); }
+.picker-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--ink-2); }
+.picker-mark[data-on] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.pick-open { width: 100%; justify-content: center; }
+
+.matcher > *, .matcher-form > *, .pick-head > * { min-width: 0; }
+.tray .btn { white-space: nowrap; flex: none; }
+.starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.results-meta b { color: var(--ink); }
+.more-matches { justify-self: center; align-self: center; }
+.match-peek { display: none; }
+@media (max-width: 760px) {
+  .profile-summary .tally { font-size: 13px; }
+  .profile-summary .tally b { font-size: inherit; }
+  .starters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px; scrollbar-width: none; }
+  .starters .tag { flex: none; }
+  .matcher-results { scroll-margin-top: 12px; }
+  .match-peek { position: fixed; z-index: 11; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: left; }
+  .match-peek .fam-band { width: 6px; height: 32px; }
+  .match-peek > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .match-peek b { font-stretch: 125%; font-weight: 720; font-size: 17px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-peek small { color: var(--ink-3); font-size: 12px; }
+  .match-peek .score { font-weight: 720; font-size: 20px; }
+  .app:has(.match-peek) .tray { display: none; }
+}
+
+/* ───────── Motion: borrowed from printing ───────── */
+.boot { display: grid; place-items: center; min-height: 60dvh; }
+.boot .glyph { width: 44px; gap: 5px; }
+.boot .glyph i { height: 10px; border-radius: 3px; }
+@media (hover: none) {
+  /* No hover on touch, so the spool pays out while its menu has focus. */
+  .sel:focus-within .spool-winding { rotate: 180deg; }
+  .sel:focus-within .spool-strand { scale: 1 1.27; }
+  .sel:focus-within .spool-tip { translate: 0 2.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .tag, .lchip, .fam, .ppill-main, .add, .mini-toggle, .icon-btn, .filters-btn, .sort-dir { transition: scale .15s; }
+  :is(.btn, .tag, .lchip, .fam, .ppill-main, .add, .mini-toggle, .icon-btn, .filters-btn, .sort-dir):active { scale: .95; }
+
+  /* The logo prints itself, bottom layer first, turning around at each end. */
+  .boot .glyph i { animation: lay 1.5s infinite both; }
+  .wordmark:hover .glyph i { animation: lay-once .24s both; }
+  .glyph i { transform-origin: left; }
+  .glyph i:nth-child(2) { transform-origin: right; animation-delay: .2s !important; }
+  .glyph i:nth-child(1) { animation-delay: .4s !important; }
+  @keyframes lay { 0% { transform: scaleX(0); } 16%, 100% { transform: none; } }
+  @keyframes lay-once { from { transform: scaleX(0); } }
+
+  /* Lines and range bars are laid down left to right, like a bead of plastic. */
+  .nav-tab[aria-current]::after { transform-origin: left; animation: lay-once .28s; }
+  .sheet .band-fill, .ct-cell .band-fill { animation: extrude .5s .12s backwards; }
+  .sheet .band-tick, .ct-cell .band-tick { animation: fade .15s .5s backwards; }
+  .part-bar i { transform-origin: left; animation: lay-once .45s; transition: width .3s; }
+  .tray-items li[data-family] { animation: extrude .3s; }
+  .add[aria-pressed='true'] svg path { stroke-dasharray: 24; animation: draw .3s; }
+  @keyframes extrude { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -1px 0 0); } }
+  @keyframes draw { from { stroke-dashoffset: 24; } }
+
+  /* Each property icon acts out what it means: on hover, when picked, and once as a datasheet opens. */
+  .ppill:hover .ppill-main > svg, .ppill[data-state='has'] .ppill-main > svg, .ss-needs .hz > svg { animation: var(--act) .7s; }
+  .ss-needs .hz > svg { animation-delay: .25s; }
+  .ss-needs .hz:nth-child(2) > svg { animation-delay: .4s; }
+  .ss-needs .hz:nth-child(n+3) > svg { animation-delay: .55s; }
+  [data-pi='toxic'] { --act: act-throb; } [data-pi='fumes'] { --act: act-drift; } [data-pi='dry'] { --act: act-drip; }
+  [data-pi='chamber'] { --act: act-flicker; } [data-pi='enclosure'], [data-pi='fr'] { --act: act-close; } [data-pi='abrasive'] { --act: act-grind; }
+  [data-pi='flex'] { --act: act-flex; } [data-pi='foam'] { --act: act-foam; } [data-pi='bed'] { --act: act-stick; } [data-pi='sinter'] { --act: act-shrink; }
+  [data-pi='esd'], [data-pi='conductive'] { --act: act-spark; } [data-pi='soluble'] { --act: act-dissolve; } [data-pi='slide'] { --act: act-gear; }
+  [data-pi='thermal'], [data-pi='anneal'] { --act: act-heat; } [data-pi='magnetic'] { --act: act-pull; } [data-pi='shield'] { --act: act-block; }
+  [data-pi='warp'], [data-pi='brittle'] { --act: none; }
+  @keyframes act-throb { 30%, 70% { transform: scale(1.18); } 50% { transform: scale(1); } }
+  @keyframes act-drift { 30% { transform: translateX(3px) skewX(-8deg); } 65% { transform: translateX(-1.5px) skewX(4deg); } }
+  @keyframes act-drip { 0% { transform: translateY(-5px); opacity: 0; } 55% { transform: translateY(2px); opacity: 1; } 75% { transform: translateY(-1px) scaleY(.92); } }
+  @keyframes act-flicker { 20% { transform: scale(.94, 1.16) skewX(-4deg); } 45% { transform: scale(1.06, .92) skewX(5deg); } 70% { transform: scale(.97, 1.1) skewX(-3deg); } }
+  @keyframes act-close { 0% { transform: scale(1.35); opacity: .2; } 60% { transform: scale(.92); opacity: 1; } }
+  @keyframes act-grind { 15%, 45%, 75% { transform: translateX(-1.5px) rotate(-5deg); } 30%, 60%, 90% { transform: translateX(1.5px) rotate(5deg); } }
+  @keyframes act-flex { 25% { transform: scale(1.28, .74); } 50% { transform: scale(.84, 1.2); } 75% { transform: scale(1.08, .94); } }
+  @keyframes act-foam { 0% { transform: scale(.45); } 60% { transform: scale(1.22); } }
+  @keyframes act-stick { 0% { transform: translateY(-6px); } 45% { transform: translateY(1px) scaleY(.82); } 75% { transform: translateY(-1px) scaleY(1.08); } }
+  /* From 1.2 to 1: about how much a green part really shrinks. */
+  @keyframes act-shrink { 0%, 25% { transform: scale(1.2); } 100% { transform: none; } }
+  @keyframes act-spark { 10%, 30%, 55% { opacity: .15; } 20%, 42%, 70% { opacity: 1; transform: scale(1.15); } }
+  @keyframes act-dissolve { 45% { transform: translateY(2px); opacity: .1; filter: blur(2px); } }
+  @keyframes act-gear { to { transform: rotate(90deg); } }
+  @keyframes act-heat { 40% { transform: translateY(-1px) scale(1.12); filter: brightness(1.5) saturate(1.5); } }
+  @keyframes act-pull { 45% { transform: translate(3px, -3px); } 60% { transform: translate(3px, -3px) rotate(8deg); } }
+  @keyframes act-block { to { transform: rotate(120deg); } }
+  /* The part's end curls up while the bed stays put; the strand starts whole, then snaps. */
+  :is(.ppill:hover .ppill-main, .ppill[data-state='has'] .ppill-main, .ss-needs .hz)[data-pi='warp'] > svg > :nth-child(-n+3) { transform-origin: 3px 15px; animation: act-warp .8s .1s backwards; }
+  @keyframes act-warp { 0%, 20% { transform: rotate(14deg); } 75% { transform: rotate(-5deg); } }
+  :is(.ppill:hover .ppill-main, .ppill[data-state='has'] .ppill-main, .ss-needs .hz)[data-pi='brittle'] > svg > * { animation: act-snap .6s .1s backwards; }
+  :is(.ppill:hover .ppill-main, .ppill[data-state='has'] .ppill-main, .ss-needs .hz)[data-pi='brittle'] > svg > :nth-child(3) { animation-name: act-snap-low; }
+  @keyframes act-snap { 0%, 45% { transform: translate(1px, 1.8px); } 65% { transform: translate(-1.5px, -1.5px); } }
+  @keyframes act-snap-low { 0%, 45% { transform: translate(-1px, -1.8px); } 65% { transform: translate(1.5px, 1.5px); } }
+}
